@@ -19,7 +19,7 @@ Portfolio >> initialize [
     transactions := OrderedCollection new
 ]
 
-{ #category : 'as yet unclassified' }
+{ #category : 'accessing' }
 Portfolio >> transfers [
     ^ transactions copy
 ]
