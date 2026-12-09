@@ -14,6 +14,19 @@ Class {
 	#package : 'PortfolioTracker'
 }
 
+{ #category : 'calculating' }
+PortfolioTransfer >> btcMovementAtPrice: priceInZar [
+    | btcMovements randMovement |
+    btcMovements := self movements select: [ :movement |
+        movement key = 'BTC' ].
+
+    randMovement := 0.
+    btcMovements do: [ :movement |
+        randMovement := randMovement + movement value ].
+
+    ^ randMovement / priceInZar asFloat
+]
+
 { #category : 'instance creation' }
 PortfolioTransfer >> from: sender to: receiver amountInZar: randAmount transactionDate: aDate [
     fromAccount := sender.

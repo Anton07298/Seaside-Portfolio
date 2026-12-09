@@ -5,7 +5,9 @@ Class {
 	#name : 'Portfolio',
 	#superclass : 'Object',
 	#instVars : [
-		'transactions'
+		'transactions',
+		'btcPrices',
+		'ethPrices'
 	],
 	#category : 'PortfolioTracker',
 	#package : 'PortfolioTracker'
@@ -18,10 +20,51 @@ Portfolio >> addTransfer: aTransfer [
     ^ true
 ]
 
+{ #category : 'calculating' }
+Portfolio >> btcBalanceUpTo: cutoffDate [
+    | btcTransfers total priceInZar |
+    btcTransfers := self transfersFor: 'BTC' upTo: cutoffDate.
+
+    total := 0.
+    btcTransfers do: [ :transfer |
+        priceInZar := btcPrices at: transfer transactionDate.
+        total := total + (transfer btcMovementAtPrice: priceInZar) ].
+
+    ^ total
+]
+
 { #category : 'initialization' }
 Portfolio >> initialize [
+    | priceFile |
     super initialize.
-    transactions := OrderedCollection new
+    transactions := OrderedCollection new.
+
+    priceFile := 'C:/Users/buddy/OneDrive/Desktop/Vacation Work/Portfolio_Transactions_Tracker.csv' asFileReference.
+    self loadPricesFrom: priceFile
+]
+
+{ #category : 'initialization' }
+Portfolio >> loadPricesFrom: file [
+    | rows header rateText usdToZar |
+    rows := file contents lines.
+
+    header := rows first splitOn: $;.
+    rateText := (header at: 11) copyWithout: $R.
+    usdToZar := (rateText copyReplaceAll: ',' with: '.') asNumber.
+
+    btcPrices := Dictionary new.
+    ethPrices := Dictionary new.
+
+    (rows allButFirst: 2) do: [ :line |
+        | columns btcDate ethDate btcText ethText |
+        columns := line splitOn: $;.
+		  btcDate := Date readFrom: columns first pattern: 'yyyy/mm/dd'.
+        ethDate := Date readFrom: (columns at: 6) pattern: 'yyyy/mm/dd'.
+
+        btcText := ((columns at: 2) copyWithout: $$) copyWithout: $,.
+        ethText := ((columns at: 7) copyWithout: $$) copyWithout: $,.
+        btcPrices at: btcDate put: btcText asNumber * usdToZar.
+        ethPrices at: ethDate put: ethText asNumber * usdToZar ]
 ]
 
 { #category : 'calculating' }
