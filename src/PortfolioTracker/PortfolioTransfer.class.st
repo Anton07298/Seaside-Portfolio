@@ -7,21 +7,40 @@ Class {
 	#instVars : [
 		'fromAccount',
 		'toAccount',
-		'amountInZar'
+		'amountInZar',
+		'transactionDate'
 	],
 	#category : 'PortfolioTracker',
 	#package : 'PortfolioTracker'
 }
 
 { #category : 'instance creation' }
-PortfolioTransfer >> from: sender to: receiver amountInZar: randAmount [
+PortfolioTransfer >> from: sender to: receiver amountInZar: randAmount transactionDate: aDate [
     fromAccount := sender.
     toAccount := receiver.
-    amountInZar := randAmount
+    amountInZar := randAmount.
+    transactionDate := aDate
+]
+
+{ #category : 'testing' }
+PortfolioTransfer >> involvesAccount: accountCode [
+    ^ (fromAccount = accountCode) or: [ toAccount = accountCode ]
+]
+
+{ #category : 'testing' }
+PortfolioTransfer >> isDirectCryptoToBank [
+    | senderIsCrypto |
+    senderIsCrypto := #('BTC' 'ETH') includes: fromAccount.
+    ^ senderIsCrypto and: [ toAccount = 'STDB' ]
 ]
 
 { #category : 'instance creation' }
 PortfolioTransfer >> movements [
     ^ { fromAccount -> amountInZar negated.
         toAccount -> amountInZar }
+]
+
+{ #category : 'accessing' }
+PortfolioTransfer >> transactionDate [
+    ^ transactionDate
 ]
