@@ -33,6 +33,40 @@ Portfolio >> btcBalanceUpTo: cutoffDate [
     ^ total
 ]
 
+{ #category : 'calculating' }
+Portfolio >> btcWorthInZarOn: valuationDate [
+    | balance price |
+    balance := self btcBalanceUpTo: valuationDate.
+    price := btcPrices at: valuationDate.
+    ^ balance * price
+]
+
+{ #category : 'calculating' }
+Portfolio >> ethBalanceUpTo: cutoffDate [
+    | ethTransfers total priceInZar |
+    ethTransfers := self transfersFor: 'ETH' upTo: cutoffDate.
+
+    total := 0.
+    ethTransfers do: [ :transfer |
+        priceInZar := ethPrices at: transfer transactionDate.
+        total := total + (transfer ethMovementAtPrice: priceInZar) ].
+
+    ^ total
+]
+
+{ #category : 'calculating' }
+Portfolio >> ethWorthInZarOn: valuationDate [
+    | balance price |
+    balance := self ethBalanceUpTo: valuationDate.
+    price := ethPrices at: valuationDate.
+    ^ balance * price
+]
+
+{ #category : 'testing' }
+Portfolio >> hasPricesOn: aDate [
+    ^ (btcPrices includesKey: aDate) and: [ ethPrices includesKey: aDate ]
+]
+
 { #category : 'initialization' }
 Portfolio >> initialize [
     | priceFile |
@@ -68,19 +102,8 @@ Portfolio >> loadPricesFrom: file [
 ]
 
 { #category : 'calculating' }
-Portfolio >> netMovementFor: accountCode [
-    | allMovements matchingMovements total |
-    allMovements := OrderedCollection new.
-    transactions do: [ :transfer |
-        allMovements addAll: transfer movements ].
-
-    matchingMovements := allMovements select: [ :movement |
-        movement key = accountCode ].
-
-    total := 0.
-    matchingMovements do: [ :movement |
-        total := total + movement value ].
-    ^ total
+Portfolio >> lunoBalanceUpTo: valuationDate [
+    ^ self netMovementFor: 'LUNO' upTo: valuationDate
 ]
 
 { #category : 'calculating' }
@@ -99,6 +122,23 @@ Portfolio >> netMovementFor: accountCode upTo: cutoffDate [
     matchingMovements do: [ :movement |
         total := total + movement value ].
     ^ total
+]
+
+{ #category : 'calculating' }
+Portfolio >> totalWorthInZarOn: valuationDate [
+    | lunoBalance btcWorth ethWorth |
+    lunoBalance := self lunoBalanceUpTo: valuationDate.
+    btcWorth := self btcWorthInZarOn: valuationDate.
+    ethWorth := self ethWorthInZarOn: valuationDate.
+    ^ lunoBalance + btcWorth + ethWorth
+]
+
+{ #category : 'calculating' }
+Portfolio >> transferCountUpTo: cutoffDate [
+    | matchingTransfers |
+    matchingTransfers := transactions select: [ :transfer |
+        transfer transactionDate <= cutoffDate ].
+    ^ matchingTransfers size
 ]
 
 { #category : 'accessing' }
