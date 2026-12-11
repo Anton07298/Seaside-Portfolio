@@ -22,13 +22,14 @@ Portfolio >> addTransfer: aTransfer [
 
 { #category : 'calculating' }
 Portfolio >> btcBalanceUpTo: cutoffDate [
-    | btcTransfers total priceInZar |
+    | btcTransfers total priceInZar randMovement |
     btcTransfers := self transfersFor: 'BTC' upTo: cutoffDate.
 
     total := 0.
     btcTransfers do: [ :transfer |
         priceInZar := btcPrices at: transfer transactionDate.
-        total := total + (transfer btcMovementAtPrice: priceInZar) ].
+        randMovement := transfer amountForAccount: 'BTC'.
+        total := total + (randMovement / priceInZar asFloat) ].
 
     ^ total
 ]
@@ -43,13 +44,14 @@ Portfolio >> btcWorthInZarOn: valuationDate [
 
 { #category : 'calculating' }
 Portfolio >> ethBalanceUpTo: cutoffDate [
-    | ethTransfers total priceInZar |
+    | ethTransfers total priceInZar randMovement |
     ethTransfers := self transfersFor: 'ETH' upTo: cutoffDate.
 
     total := 0.
     ethTransfers do: [ :transfer |
         priceInZar := ethPrices at: transfer transactionDate.
-        total := total + (transfer ethMovementAtPrice: priceInZar) ].
+        randMovement := transfer amountForAccount: 'ETH'.
+        total := total + (randMovement / priceInZar asFloat) ].
 
     ^ total
 ]
@@ -103,42 +105,14 @@ Portfolio >> loadPricesFrom: file [
 
 { #category : 'calculating' }
 Portfolio >> lunoBalanceUpTo: valuationDate [
-    ^ self netMovementFor: 'LUNO' upTo: valuationDate
-]
-
-{ #category : 'calculating' }
-Portfolio >> netMovementFor: accountCode upTo: cutoffDate [
-    | accountTransfers allMovements matchingMovements total |
-    accountTransfers := self transfersFor: accountCode upTo: cutoffDate.
-
-    allMovements := OrderedCollection new.
-    accountTransfers do: [ :transfer |
-        allMovements addAll: transfer movements ].
-
-    matchingMovements := allMovements select: [ :movement |
-        movement key = accountCode ].
-
+    | lunoTransfers total |
+    lunoTransfers := self transfersFor: 'LUNO' upTo: valuationDate.
     total := 0.
-    matchingMovements do: [ :movement |
-        total := total + movement value ].
+
+    lunoTransfers do: [ :transfer |
+        total := total + (transfer amountForAccount: 'LUNO') ].
+
     ^ total
-]
-
-{ #category : 'calculating' }
-Portfolio >> totalWorthInZarOn: valuationDate [
-    | lunoBalance btcWorth ethWorth |
-    lunoBalance := self lunoBalanceUpTo: valuationDate.
-    btcWorth := self btcWorthInZarOn: valuationDate.
-    ethWorth := self ethWorthInZarOn: valuationDate.
-    ^ lunoBalance + btcWorth + ethWorth
-]
-
-{ #category : 'calculating' }
-Portfolio >> transferCountUpTo: cutoffDate [
-    | matchingTransfers |
-    matchingTransfers := transactions select: [ :transfer |
-        transfer transactionDate <= cutoffDate ].
-    ^ matchingTransfers size
 ]
 
 { #category : 'accessing' }

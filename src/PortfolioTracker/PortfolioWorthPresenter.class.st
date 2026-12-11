@@ -18,7 +18,6 @@ Class {
 		'addTransferButton',
 		'transferList',
 		'lunoLabel',
-		'transferCountLabel',
 		'accountPicker',
 		'accountTransferList'
 	],
@@ -47,10 +46,11 @@ PortfolioWorthPresenter >> accountAmountTextFor: transfer [
 
 { #category : 'actions' }
 PortfolioWorthPresenter >> addTransferFromForm [
-    | transferDate randAmount transfer |
-    transferDate := self transferDateFromForm.
+    | transferDate amountStream randAmount transfer |
+    transferDate := Date readFrom: transferDateInput text pattern: 'yyyy-mm-dd'.
 
-    randAmount := self transferAmountFromForm.
+    amountStream := amountInput text trimBoth readStream.
+    randAmount := Number readFrom: amountStream ifFail: [ 0 ].
 
     transfer := PortfolioTransfer new.
     transfer
@@ -63,14 +63,11 @@ PortfolioWorthPresenter >> addTransferFromForm [
 
 { #category : 'initialization' }
 PortfolioWorthPresenter >> calculateWorth [
-    | valuationDate btcAmount ethAmount btcWorth ethWorth totalWorth |
+    | valuationDate btcAmount ethAmount btcWorth ethWorth lunoBalance totalWorth |
     valuationDate := [ Date readFrom: dateInput text pattern: 'yyyy-mm-dd' ]
         on: Error do: [ :error | nil ].
     valuationDate ifNil: [
         ^ self application inform: 'Enter a date like 2026-10-02.' ].
-
-    transferCountLabel label: 'Transfers through date: ',
-        (portfolio transferCountUpTo: valuationDate) asString.
 
     (portfolio hasPricesOn: valuationDate) ifFalse: [
         ^ self application inform: 'Your CSV has no prices for this date.' ].
@@ -79,14 +76,15 @@ PortfolioWorthPresenter >> calculateWorth [
     ethAmount := portfolio ethBalanceUpTo: valuationDate.
     btcWorth := portfolio btcWorthInZarOn: valuationDate.
     ethWorth := portfolio ethWorthInZarOn: valuationDate.
-    totalWorth := portfolio totalWorthInZarOn: valuationDate.
+    lunoBalance := portfolio lunoBalanceUpTo: valuationDate.
+    totalWorth := lunoBalance + btcWorth + ethWorth.
 
     btcLabel label: 'BTC worth: R', (btcWorth printShowingDecimalPlaces: 2),
         ' (', (btcAmount printShowingDecimalPlaces: 8), ' BTC)'.
     ethLabel label: 'ETH worth: R', (ethWorth printShowingDecimalPlaces: 2),
         ' (', (ethAmount printShowingDecimalPlaces: 8), ' ETH)'.
     lunoLabel label: 'Luno balance: R',
-        ((portfolio lunoBalanceUpTo: valuationDate) printShowingDecimalPlaces: 2).
+        (lunoBalance printShowingDecimalPlaces: 2).
     totalLabel label: 'Total worth: R', (totalWorth printShowingDecimalPlaces: 2)
 ]
 
@@ -149,7 +147,6 @@ PortfolioWorthPresenter >> initializePresenters [
     totalLabel := self newLabel.
     totalLabel label: 'Total worth'.
 
-    transferCountLabel := self newLabel.
     self initializeTransferForm.
     self initializeAccountsView
 ]
@@ -262,19 +259,6 @@ PortfolioWorthPresenter >> saveTransferFromForm: transfer [
     self calculateWorth
 ]
 
-{ #category : 'private' }
-PortfolioWorthPresenter >> transferAmountFromForm [
-    | amountStream randAmount |
-    amountStream := amountInput text trimBoth readStream.
-    randAmount := Number readFrom: amountStream ifFail: [ 0 ].
-    ^ randAmount
-]
-
-{ #category : 'private' }
-PortfolioWorthPresenter >> transferDateFromForm [
-    ^ Date readFrom: transferDateInput text pattern: 'yyyy-mm-dd'
-]
-
 { #category : 'layout' }
 PortfolioWorthPresenter >> transfersAndWorthLayout [
     | transferForm worthPanel |
@@ -302,7 +286,6 @@ PortfolioWorthPresenter >> transfersAndWorthLayout [
         add: ethLabel expand: false;
         add: lunoLabel expand: false;
         add: totalLabel expand: false;
-        add: transferCountLabel expand: false;
         yourself.
 
     ^ SpBoxLayout newLeftToRight
