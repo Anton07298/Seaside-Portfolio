@@ -15,6 +15,7 @@ Class {
 
 { #category : 'adding' }
 Portfolio >> addTransfer: aTransfer [
+	 aTransfer amountInZar <= 0 ifTrue: [ ^ false ].
     aTransfer isDirectCryptoToBank ifTrue: [ ^ false ].
     transactions add: aTransfer.
     ^ true
@@ -22,16 +23,16 @@ Portfolio >> addTransfer: aTransfer [
 
 { #category : 'calculating' }
 Portfolio >> btcBalanceUpTo: cutoffDate [
-    | btcTransfers total priceInZar randMovement |
+    | btcTransfers totalBtc randPriceOnTransferDate signedRandAmount |
     btcTransfers := self transfersFor: 'BTC' upTo: cutoffDate.
 
-    total := 0.
+    totalBtc := 0.
     btcTransfers do: [ :transfer |
-        priceInZar := btcPrices at: transfer transactionDate.
-        randMovement := transfer amountForAccount: 'BTC'.
-        total := total + (randMovement / priceInZar asFloat) ].
+        randPriceOnTransferDate := btcPrices at: transfer transactionDate.
+        signedRandAmount := transfer amountForAccount: 'BTC'.
+        totalBtc := totalBtc + (signedRandAmount / randPriceOnTransferDate asFloat) ].
 
-    ^ total
+    ^ totalBtc
 ]
 
 { #category : 'calculating' }
@@ -44,16 +45,16 @@ Portfolio >> btcWorthInZarOn: valuationDate [
 
 { #category : 'calculating' }
 Portfolio >> ethBalanceUpTo: cutoffDate [
-    | ethTransfers total priceInZar randMovement |
+    | ethTransfers totalEth randPriceOnTransferDate signedRandAmount |
     ethTransfers := self transfersFor: 'ETH' upTo: cutoffDate.
 
-    total := 0.
+    totalEth := 0.
     ethTransfers do: [ :transfer |
-        priceInZar := ethPrices at: transfer transactionDate.
-        randMovement := transfer amountForAccount: 'ETH'.
-        total := total + (randMovement / priceInZar asFloat) ].
+        randPriceOnTransferDate := ethPrices at: transfer transactionDate.
+        signedRandAmount := transfer amountForAccount: 'ETH'.
+        totalEth := totalEth + (signedRandAmount / randPriceOnTransferDate asFloat) ].
 
-    ^ total
+    ^ totalEth
 ]
 
 { #category : 'calculating' }
@@ -81,26 +82,27 @@ Portfolio >> initialize [
 
 { #category : 'initialization' }
 Portfolio >> loadPricesFrom: file [
-    | rows header rateText usdToZar |
+    | rows headerColumns exchangeRateText randPerDollar |
     rows := file contents lines.
 
-    header := rows first splitOn: $;.
-    rateText := (header at: 11) copyWithout: $R.
-    usdToZar := (rateText copyReplaceAll: ',' with: '.') asNumber.
+    headerColumns := rows first splitOn: $;.
+    exchangeRateText := (headerColumns at: 11) copyWithout: $R.
+    randPerDollar := (exchangeRateText copyReplaceAll: ',' with: '.') asNumber.
 
     btcPrices := Dictionary new.
     ethPrices := Dictionary new.
 
     (rows allButFirst: 2) do: [ :line |
-        | columns btcDate ethDate btcText ethText |
+        | columns btcDate ethDate btcPriceInUsd ethPriceInUsd |
         columns := line splitOn: $;.
-		  btcDate := Date readFrom: columns first pattern: 'yyyy/mm/dd'.
+        btcDate := Date readFrom: columns first pattern: 'yyyy/mm/dd'.
         ethDate := Date readFrom: (columns at: 6) pattern: 'yyyy/mm/dd'.
 
-        btcText := ((columns at: 2) copyWithout: $$) copyWithout: $,.
-        ethText := ((columns at: 7) copyWithout: $$) copyWithout: $,.
-        btcPrices at: btcDate put: btcText asNumber * usdToZar.
-        ethPrices at: ethDate put: ethText asNumber * usdToZar ]
+	     btcPriceInUsd := (((columns at: 2) copyWithout: $$) copyWithout: $,) asNumber.
+		  ethPriceInUsd := (((columns at: 7) copyWithout: $$) copyWithout: $,) asNumber.
+
+				btcPrices at: btcDate put: btcPriceInUsd * randPerDollar.
+				ethPrices at: ethDate put: ethPriceInUsd * randPerDollar. ]
 ]
 
 { #category : 'calculating' }
@@ -121,15 +123,11 @@ Portfolio >> transfers [
 ]
 
 { #category : 'accessing' }
-Portfolio >> transfersFor: accountCode [
-    ^ transactions select: [ :transfer |
-        transfer involvesAccount: accountCode ]
-]
-
-{ #category : 'accessing' }
 Portfolio >> transfersFor: accountCode upTo: cutoffDate [
     | accountTransfers |
-    accountTransfers := self transfersFor: accountCode.
+    accountTransfers := transactions select: [ :transfer |
+        transfer involvesAccount: accountCode ].
+
     ^ accountTransfers select: [ :transfer |
         transfer transactionDate <= cutoffDate ]
 ]
