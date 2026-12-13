@@ -24,10 +24,8 @@ Class {
 
 { #category : 'opening' }
 PortfolioWorthPresenter class >> openPortfolio [
-    | myPortfolio presenter |
-    myPortfolio := Portfolio new.
+    | presenter |
     presenter := self new.
-    presenter portfolio: myPortfolio.
     presenter calculateWorth.
     ^ presenter open
 ]
@@ -141,8 +139,9 @@ PortfolioWorthPresenter >> initializePresenters [
     worthOutput := self newText.
     worthOutput beNotEditable.
 
-    self initializeTransferForm.
-    self initializeAccountsView
+	self initializeTransferForm.
+	self initializeAccountsView.
+	portfolio := Portfolio new.
 ]
 
 { #category : 'initialization' }
@@ -214,12 +213,6 @@ PortfolioWorthPresenter >> newTransferTable [
 
     table showColumnHeaders.
     ^ table
-]
-
-{ #category : 'accessing' }
-PortfolioWorthPresenter >> portfolio: aPortfolio [
-    portfolio := aPortfolio.
-    self refreshTransferList
 ]
 
 { #category : 'updating' }
