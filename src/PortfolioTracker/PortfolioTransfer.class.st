@@ -8,23 +8,23 @@ Class {
 		'fromAccount',
 		'toAccount',
 		'amountInZar',
-		'transactionDate'
+		'transferDate'
 	],
 	#category : 'PortfolioTracker',
 	#package : 'PortfolioTracker'
 }
 
+{ #category : 'accessing' }
+PortfolioTransfer >> amountInZar [
+    ^ amountInZar
+]
+
 { #category : 'calculating' }
-PortfolioTransfer >> amountForAccount: accountCode [
+PortfolioTransfer >> amountInZarForAccount: accountCode [
     fromAccount = toAccount ifTrue: [ ^ 0 ].
     fromAccount = accountCode ifTrue: [ ^ amountInZar negated ].
     toAccount = accountCode ifTrue: [ ^ amountInZar ].
     ^ 0
-]
-
-{ #category : 'accessing' }
-PortfolioTransfer >> amountInZar [
-    ^ amountInZar
 ]
 
 { #category : 'accessing' }
@@ -34,11 +34,11 @@ PortfolioTransfer >> descriptionForAccount: accountCode [
 ]
 
 { #category : 'instance creation' }
-PortfolioTransfer >> from: sender to: receiver amountInZar: randAmount transactionDate: aDate [
+PortfolioTransfer >> from: sender to: receiver amountInZar: anAmountInZar transactionDate: aDate [
     fromAccount := sender.
     toAccount := receiver.
-    amountInZar := randAmount.
-    transactionDate := aDate
+    amountInZar := anAmountInZar.
+    transferDate := aDate
 ]
 
 { #category : 'accessing' }
@@ -64,6 +64,6 @@ PortfolioTransfer >> toAccount [
 ]
 
 { #category : 'accessing' }
-PortfolioTransfer >> transactionDate [
-    ^ transactionDate
+PortfolioTransfer >> transferDate [
+    ^ transferDate
 ]

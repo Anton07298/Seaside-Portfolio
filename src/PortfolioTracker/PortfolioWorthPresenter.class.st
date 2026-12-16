@@ -6,17 +6,17 @@ Class {
 	#superclass : 'SpPresenter',
 	#instVars : [
 		'portfolio',
-		'dateInput',
+		'valuationDateInput',
 		'calculateButton',
 		'worthOutput',
 		'transferDateInput',
-		'fromList',
-		'toList',
+		'fromAccountPicker',
+		'toAccountPicker',
 		'amountInput',
 		'addTransferButton',
-		'transferList',
+		'transferTable',
 		'accountPicker',
-		'accountTransferList'
+		'accountTransferTable'
 	],
 	#category : 'PortfolioTracker',
 	#package : 'PortfolioTracker'
@@ -25,7 +25,7 @@ Class {
 { #category : 'private' }
 PortfolioWorthPresenter >> accountAmountColorFor: transfer [
     | amount |
-    amount := transfer amountForAccount: accountPicker selectedItem.
+    amount := transfer amountInZarForAccount: accountPicker selectedItem.
     amount > 0 ifTrue: [ ^ Color green ].
     amount < 0 ifTrue: [ ^ Color red lighter ].
     ^ nil
@@ -34,7 +34,7 @@ PortfolioWorthPresenter >> accountAmountColorFor: transfer [
 { #category : 'private' }
 PortfolioWorthPresenter >> accountAmountTextFor: transfer [
     | amount text |
-    amount := transfer amountForAccount: accountPicker selectedItem.
+    amount := transfer amountInZarForAccount: accountPicker selectedItem.
     text := amount abs printShowingDecimalPlaces: 2.
     amount > 0 ifTrue: [ ^ '+R', text ].
     amount < 0 ifTrue: [ ^ '-R', text ].
@@ -43,43 +43,52 @@ PortfolioWorthPresenter >> accountAmountTextFor: transfer [
 
 { #category : 'actions' }
 PortfolioWorthPresenter >> addTransferFromForm [
-    | transferDate randAmount transfer |
-    transferDate := Date readFrom: transferDateInput text pattern: 'yyyy-mm-dd'.
+    | transferDate amountInZar transfer amountStream|
+    transferDate := [
+    Date readFrom: transferDateInput text pattern: 'yyyy-mm-dd' ]
+    on: DateError
+    do: [ nil ].
 
-    randAmount := amountInput text trimBoth asNumber.
+		transferDate ifNil: [
+    	^ self application inform: 'Enter a valid transfer date like 2026-10-02.' ].
+
+    amountStream := amountInput text trimBoth readStream.
+	 amountInZar := Number readFrom: amountStream ifFail: [ nil ].
+	 (amountInZar isNil or: [ amountStream atEnd not ]) ifTrue: [
+    ^ self application inform: 'Enter a rand amount like 500 or 500.50.' ].
 
     transfer := PortfolioTransfer new.
     transfer
-        from: fromList selectedItem
-        to: toList selectedItem
-        amountInZar: randAmount
+        from: fromAccountPicker selectedItem
+        to: toAccountPicker selectedItem
+        amountInZar: amountInZar
         transactionDate: transferDate.
     self saveTransferFromForm: transfer
 ]
 
 { #category : 'initialization' }
 PortfolioWorthPresenter >> calculateWorth [
-    | valuationDate btcHeld ethHeld btcWorthInRand ethWorthInRand lunoBalance totalWorth |
+    | valuationDate btcHeld ethHeld btcWorthInZar ethWorthInZar lunoBalance totalWorth valuation|
     portfolio ifNil: [ ^ worthOutput text: 'Add a user to start.' ].
 
-    valuationDate := [ Date readFrom: dateInput text pattern: 'yyyy-mm-dd' ]
+    valuationDate := [ Date readFrom: valuationDateInput text pattern: 'yyyy-mm-dd' ]
         on: Error
         do: [ nil ].
     valuationDate ifNil: [ ^ worthOutput text: 'Enter a valuation date as YYYY-MM-DD.' ].
-    (portfolio hasPricesOn: valuationDate) ifFalse: [
-        ^ worthOutput text: 'Your CSV has no prices for this date.' ].
+valuation := [ portfolio valuationOn: valuationDate ]
+    on: Error
+    do: [ :error | ^ worthOutput text: error messageText ].
 
-    btcHeld := portfolio btcBalanceUpTo: valuationDate.
-    ethHeld := portfolio ethBalanceUpTo: valuationDate.
-    btcWorthInRand := portfolio btcWorthInZarOn: valuationDate.
-    ethWorthInRand := portfolio ethWorthInZarOn: valuationDate.
-    lunoBalance := portfolio lunoBalanceUpTo: valuationDate.
-    totalWorth := lunoBalance + btcWorthInRand + ethWorthInRand.
-
+btcHeld := valuation at: #btcHeld.
+ethHeld := valuation at: #ethHeld.
+btcWorthInZar := valuation at: #btcWorthInZar.
+ethWorthInZar := valuation at: #ethWorthInZar.
+lunoBalance := valuation at: #lunoBalance.
+totalWorth := valuation at: #totalWorth.
     worthOutput text:
-        'BTC worth: R', (btcWorthInRand printShowingDecimalPlaces: 2),
+        'BTC worth: R', (btcWorthInZar printShowingDecimalPlaces: 2),
         ' (', (btcHeld printShowingDecimalPlaces: 8), ' BTC)', String cr,
-        'ETH worth: R', (ethWorthInRand printShowingDecimalPlaces: 2),
+        'ETH worth: R', (ethWorthInZar printShowingDecimalPlaces: 2),
         ' (', (ethHeld printShowingDecimalPlaces: 8), ' ETH)', String cr,
         'Luno balance: R', (lunoBalance printShowingDecimalPlaces: 2), String cr,
         'Total worth: R', (totalWorth printShowingDecimalPlaces: 2)
@@ -103,7 +112,7 @@ PortfolioWorthPresenter >> defaultLayout [
         spacing: 8;
         add: 'Account' expand: false;
         add: accountPicker expand: false;
-        add: accountTransferList;
+        add: accountTransferTable;
         yourself).
 
     tabs := self newNotebook.
@@ -118,16 +127,16 @@ PortfolioWorthPresenter >> defaultLayout [
 { #category : 'initialization' }
 PortfolioWorthPresenter >> initializeAccountsView [
     accountPicker := self newDropList.
-    accountPicker items: fromList items.
+    accountPicker items: fromAccountPicker items.
     accountPicker selectItem: 'STDB'.
 
-    accountTransferList := self newAccountTransferTable
+    accountTransferTable := self newAccountTransferTable
 ]
 
 { #category : 'initialization' }
 PortfolioWorthPresenter >> initializePresenters [
-    dateInput := self newTextInput.
-    dateInput text: '2026-10-02'.
+    valuationDateInput := self newTextInput.
+    valuationDateInput text: '2026-10-02'.
 
     calculateButton := self newButton.
     calculateButton label: 'Calculate'.
@@ -137,7 +146,6 @@ PortfolioWorthPresenter >> initializePresenters [
 
     self initializeTransferForm.
     self initializeAccountsView.
-    self portfolio: nil
 ]
 
 { #category : 'initialization' }
@@ -148,19 +156,19 @@ PortfolioWorthPresenter >> initializeTransferForm [
     transferDateInput := self newTextInput.
     transferDateInput text: '2026-10-02'.
 
-    fromList := self newDropList.
-    fromList items: accounts.
-    fromList selectItem: 'STDB'.
+    fromAccountPicker := self newDropList.
+    fromAccountPicker  items: accounts.
+    fromAccountPicker  selectItem: 'STDB'.
 
-    toList := self newDropList.
-    toList items: accounts.
-    toList selectItem: 'LUNO'.
+    toAccountPicker := self newDropList.
+    toAccountPicker items: accounts.
+    toAccountPicker selectItem: 'LUNO'.
 
     amountInput := self newTextInput.
     addTransferButton := self newButton.
     addTransferButton label: 'Add transfer'.
 
-    transferList := self newTransferTable
+    transferTable := self newTransferTable
 ]
 
 { #category : 'private' }
@@ -205,17 +213,12 @@ PortfolioWorthPresenter >> newTransferTable [
 ]
 
 { #category : 'accessing' }
-PortfolioWorthPresenter >> portfolio [
-    ^ portfolio
-]
-
-{ #category : 'accessing' }
 PortfolioWorthPresenter >> portfolio: aPortfolio [
     portfolio := aPortfolio.
     amountInput text: ''.
     addTransferButton enabled: portfolio notNil.
     calculateButton enabled: portfolio notNil.
-    self refreshTransferList.
+    self refreshTransferTable.
     self calculateWorth
 ]
 
@@ -224,30 +227,27 @@ PortfolioWorthPresenter >> refreshAccountTransfers [
     | accountCode |
     accountCode := accountPicker selectedItem.
     (portfolio isNil or: [ accountCode isNil ]) ifTrue: [
-        ^ accountTransferList items: #() ].
+        ^ accountTransferTable items: #() ].
 
-    accountTransferList items: (portfolio transfersFor: accountCode upTo: Date today)
+    accountTransferTable items: (portfolio transfersFor: accountCode upTo: Date today)
 ]
 
 { #category : 'updating' }
-PortfolioWorthPresenter >> refreshTransferList [
-    transferList items: (portfolio ifNil: [ #() ] ifNotNil: [ portfolio transfers ]).
+PortfolioWorthPresenter >> refreshTransferTable [
+    transferTable items: (portfolio ifNil: [ #() ] ifNotNil: [ portfolio transfers ]).
     self refreshAccountTransfers
 ]
 
 { #category : 'private' }
 PortfolioWorthPresenter >> saveTransferFromForm: transfer [
-    | usesCrypto |
     portfolio ifNil: [ ^ self ].
 
-    usesCrypto := (transfer involvesAccount: 'BTC') or: [ transfer involvesAccount: 'ETH' ].
-    (usesCrypto and: [ (portfolio hasPricesOn: transfer transactionDate) not ]) ifTrue: [
-        ^ self application inform: 'Your CSV has no crypto prices for that transfer date.' ].
-
-    (portfolio addTransfer: transfer) ifFalse: [ ^ self ].
+    (portfolio addTransfer: transfer) ifFalse: [
+        ^ self application inform:
+            'Transfer rejected. Check the amount, accounts and CSV price for that date.' ].
 
     amountInput text: ''.
-    self refreshTransferList.
+    self refreshTransferTable.
     self calculateWorth
 ]
 
@@ -260,19 +260,19 @@ PortfolioWorthPresenter >> transfersAndWorthLayout [
         add: 'Transfer date (YYYY-MM-DD)' expand: false;
         add: transferDateInput expand: false;
         add: 'From' expand: false;
-        add: fromList expand: false;
+        add: fromAccountPicker expand: false;
         add: 'To' expand: false;
-        add: toList expand: false;
+        add: toAccountPicker expand: false;
         add: 'Amount in rand' expand: false;
         add: amountInput expand: false;
         add: addTransferButton expand: false;
-        add: transferList;
+        add: transferTable;
         yourself.
 
     worthPanel := SpBoxLayout newTopToBottom
         spacing: 8;
         add: 'Valuation date (YYYY-MM-DD)' expand: false;
-        add: dateInput expand: false;
+        add: valuationDateInput expand: false;
         add: calculateButton expand: false;
         add: worthOutput;
         yourself.

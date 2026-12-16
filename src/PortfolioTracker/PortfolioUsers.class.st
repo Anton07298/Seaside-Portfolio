@@ -5,7 +5,7 @@ Class {
 	#name : 'PortfolioUsers',
 	#superclass : 'Object',
 	#instVars : [
-		'users'
+		'userRegistry'
 	],
 	#classVars : [
 		'Default'
@@ -30,24 +30,25 @@ PortfolioUsers >> addNamed: aUsername portfolio: anExistingPortfolio [
     | name userPortfolio user |
     name := aUsername trimBoth.
     name isEmpty ifTrue: [ self error: 'Enter a username.' ].
-    (users anySatisfy: [ :each | each username sameAs: name ])
+    (userRegistry anySatisfy: [ :each | each username sameAs: name ])
         ifTrue: [ self error: 'That username already exists.' ].
-    (users anySatisfy: [ :each | each portfolio == anExistingPortfolio ])
+    (userRegistry anySatisfy: [ :each | each portfolio == anExistingPortfolio ])
         ifTrue: [ self error: 'That portfolio already belongs to a user.' ].
 
     userPortfolio := anExistingPortfolio ifNil: [ Portfolio new ].
-    user := PortfolioUser named: name portfolio: userPortfolio.
-    users add: user.
+    user := PortfolioUser new.
+	 user initializeNamed: name portfolio: userPortfolio.
+    userRegistry add: user.
     ^ user
 ]
 
 { #category : 'accessing' }
 PortfolioUsers >> allUsers [
-    ^ users copy
+    ^ userRegistry copy
 ]
 
 { #category : 'initialization' }
 PortfolioUsers >> initialize [
     super initialize.
-    users := OrderedCollection new
+    userRegistry := OrderedCollection new
 ]
