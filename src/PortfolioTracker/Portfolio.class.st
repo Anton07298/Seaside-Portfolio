@@ -19,7 +19,7 @@ Portfolio >> addTransfer: aTransfer [
     aTransfer amountInZar <= 0 ifTrue: [ ^ false ].
     aTransfer isDirectCryptoToBank ifTrue: [ ^ false ].
 
-    transferDate := aTransfer transactionDate.
+    transferDate := aTransfer transferDate .
     missingCryptoPrice := { 'BTC' -> btcPrices. 'ETH' -> ethPrices }
         anySatisfy: [ :asset |
             (aTransfer involvesAccount: asset key) and: [
@@ -37,9 +37,9 @@ Portfolio >> cryptoBalanceFor: accountCode prices: prices upTo: cutoffDate [
     total := 0.
     (self transfersFor: accountCode upTo: cutoffDate) do: [ :transfer |
         | price |
-        price := prices at: transfer transactionDate ifAbsent: [
+        price := prices at: transfer transferDate ifAbsent: [
             self error: 'Missing ', accountCode, ' price for ',
-                transfer transactionDate yyyymmdd ].
+                transfer transferDate yyyymmdd ].
         total := total + ((transfer amountInZarForAccount: accountCode) / price asFloat) ].
     ^ total
 ]
@@ -108,7 +108,7 @@ Portfolio >> transfersFor: accountCode upTo: cutoffDate [
         transfer involvesAccount: accountCode ].
 
     ^ accountTransfers select: [ :transfer |
-        transfer transactionDate <= cutoffDate ]
+        transfer transferDate <= cutoffDate ]
 ]
 
 { #category : 'calculating' }

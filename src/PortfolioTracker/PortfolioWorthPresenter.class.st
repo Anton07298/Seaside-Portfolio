@@ -178,7 +178,7 @@ PortfolioWorthPresenter >> newAccountTransferTable [
 
     table addColumn: (SpIndexTableColumn title: 'Number').
     table addColumn: (SpStringTableColumn title: 'Date'
-        evaluated: [ :transfer | transfer transactionDate yyyymmdd ]).
+        evaluated: [ :transfer | transfer transferDate yyyymmdd ]).
     table addColumn: (SpStringTableColumn title: 'Description'
         evaluated: [ :transfer |
             transfer descriptionForAccount: accountPicker selectedItem ]).
@@ -199,7 +199,7 @@ PortfolioWorthPresenter >> newTransferTable [
 
     table addColumn: (SpIndexTableColumn title: 'Number').
     table addColumn: (SpStringTableColumn title: 'Date'
-        evaluated: [ :transfer | transfer transactionDate yyyymmdd ]).
+        evaluated: [ :transfer | transfer transferDate yyyymmdd ]).
     table addColumn: (SpStringTableColumn title: 'From'
         evaluated: [ :transfer | transfer fromAccount ]).
     table addColumn: (SpStringTableColumn title: 'TO'
