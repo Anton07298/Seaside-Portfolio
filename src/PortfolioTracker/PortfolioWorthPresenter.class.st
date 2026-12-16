@@ -62,7 +62,7 @@ PortfolioWorthPresenter >> addTransferFromForm [
         from: fromAccountPicker selectedItem
         to: toAccountPicker selectedItem
         amountInZar: amountInZar
-        transactionDate: transferDate.
+        transferDate transferDate.
     self saveTransferFromForm: transfer
 ]
 
@@ -218,7 +218,7 @@ PortfolioWorthPresenter >> portfolio: aPortfolio [
     amountInput text: ''.
     addTransferButton enabled: portfolio notNil.
     calculateButton enabled: portfolio notNil.
-    self refreshTransferTable.
+    self refreshTransferTables.
     self calculateWorth
 ]
 
@@ -233,7 +233,7 @@ PortfolioWorthPresenter >> refreshAccountTransfers [
 ]
 
 { #category : 'updating' }
-PortfolioWorthPresenter >> refreshTransferTable [
+PortfolioWorthPresenter >> refreshTransferTables [
     transferTable items: (portfolio ifNil: [ #() ] ifNotNil: [ portfolio transfers ]).
     self refreshAccountTransfers
 ]
@@ -247,7 +247,7 @@ PortfolioWorthPresenter >> saveTransferFromForm: transfer [
             'Transfer rejected. Check the amount, accounts and CSV price for that date.' ].
 
     amountInput text: ''.
-    self refreshTransferTable.
+    self refreshTransferTables.
     self calculateWorth
 ]
 

@@ -19,6 +19,8 @@ Portfolio >> addTransfer: aTransfer [
     ((assets includesKey: aTransfer fromAccount)
         and: [ aTransfer toAccount = 'STDB' ]) ifTrue: [ ^ false ].
 
+	 aTransfer fromAccount = aTransfer toAccount ifTrue: [ ^ false ].
+
     transferDate := aTransfer transferDate.
     missingCryptoPrice := assets values anySatisfy: [ :asset |
         (aTransfer involvesAccount: asset assetCode) and: [
@@ -60,12 +62,12 @@ Portfolio >> loadAssetsFrom: folder [
     rates := self readDatedNumbersFrom: (folder / 'usdzar.csv').
     newAssets := Dictionary new.
 
-    #('BTC' 'ETH') do: [ :coinCode |
+    #('BTC' 'ETH') do: [ :assetCode |
         | asset usdPrices |
         asset := PortfolioAssets new.
-        asset assetCode: coinCode.
+        asset assetCode: assetCode.
         usdPrices := self readDatedNumbersFrom:
-            (folder / ('{1}.csv' format: { coinCode asLowercase })).
+            (folder / ('{1}.csv' format: { assetCode asLowercase })).
 
         usdPrices keysAndValuesDo: [ :day :usdPrice |
             | rate |
@@ -74,7 +76,7 @@ Portfolio >> loadAssetsFrom: folder [
                     format: { day yyyymmdd }) ].
             asset priceOn: day put: usdPrice * rate ].
 
-        newAssets at: coinCode put: asset ].
+        newAssets at: assetCode put: asset ].
 
     assets := newAssets
 ]
