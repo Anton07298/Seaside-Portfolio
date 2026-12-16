@@ -22,14 +22,6 @@ Class {
 	#package : 'PortfolioTracker'
 }
 
-{ #category : 'opening' }
-PortfolioWorthPresenter class >> openPortfolio [
-    | presenter |
-    presenter := self new.
-    presenter calculateWorth.
-    ^ presenter open
-]
-
 { #category : 'private' }
 PortfolioWorthPresenter >> accountAmountColorFor: transfer [
     | amount |
@@ -68,10 +60,14 @@ PortfolioWorthPresenter >> addTransferFromForm [
 { #category : 'initialization' }
 PortfolioWorthPresenter >> calculateWorth [
     | valuationDate btcHeld ethHeld btcWorthInRand ethWorthInRand lunoBalance totalWorth |
-    valuationDate := Date readFrom: dateInput text pattern: 'yyyy-mm-dd'.
+    portfolio ifNil: [ ^ worthOutput text: 'Add a user to start.' ].
 
+    valuationDate := [ Date readFrom: dateInput text pattern: 'yyyy-mm-dd' ]
+        on: Error
+        do: [ nil ].
+    valuationDate ifNil: [ ^ worthOutput text: 'Enter a valuation date as YYYY-MM-DD.' ].
     (portfolio hasPricesOn: valuationDate) ifFalse: [
-        ^ self application inform: 'Your CSV has no prices for this date.' ].
+        ^ worthOutput text: 'Your CSV has no prices for this date.' ].
 
     btcHeld := portfolio btcBalanceUpTo: valuationDate.
     ethHeld := portfolio ethBalanceUpTo: valuationDate.
@@ -139,9 +135,9 @@ PortfolioWorthPresenter >> initializePresenters [
     worthOutput := self newText.
     worthOutput beNotEditable.
 
-	self initializeTransferForm.
-	self initializeAccountsView.
-	portfolio := Portfolio new.
+    self initializeTransferForm.
+    self initializeAccountsView.
+    self portfolio: nil
 ]
 
 { #category : 'initialization' }
@@ -165,13 +161,6 @@ PortfolioWorthPresenter >> initializeTransferForm [
     addTransferButton label: 'Add transfer'.
 
     transferList := self newTransferTable
-]
-
-{ #category : 'initialization' }
-PortfolioWorthPresenter >> initializeWindow: aWindow [
-    super initializeWindow: aWindow.
-    aWindow title: 'Portfolio Worth'.
-    aWindow initialExtent: 760 @ 500
 ]
 
 { #category : 'private' }
@@ -215,22 +204,41 @@ PortfolioWorthPresenter >> newTransferTable [
     ^ table
 ]
 
+{ #category : 'accessing' }
+PortfolioWorthPresenter >> portfolio [
+    ^ portfolio
+]
+
+{ #category : 'accessing' }
+PortfolioWorthPresenter >> portfolio: aPortfolio [
+    portfolio := aPortfolio.
+    amountInput text: ''.
+    addTransferButton enabled: portfolio notNil.
+    calculateButton enabled: portfolio notNil.
+    self refreshTransferList.
+    self calculateWorth
+]
+
 { #category : 'updating' }
 PortfolioWorthPresenter >> refreshAccountTransfers [
     | accountCode |
     accountCode := accountPicker selectedItem.
+    (portfolio isNil or: [ accountCode isNil ]) ifTrue: [
+        ^ accountTransferList items: #() ].
+
     accountTransferList items: (portfolio transfersFor: accountCode upTo: Date today)
 ]
 
 { #category : 'updating' }
 PortfolioWorthPresenter >> refreshTransferList [
-    transferList items: portfolio transfers.
+    transferList items: (portfolio ifNil: [ #() ] ifNotNil: [ portfolio transfers ]).
     self refreshAccountTransfers
 ]
 
 { #category : 'private' }
 PortfolioWorthPresenter >> saveTransferFromForm: transfer [
     | usesCrypto |
+    portfolio ifNil: [ ^ self ].
 
     usesCrypto := (transfer involvesAccount: 'BTC') or: [ transfer involvesAccount: 'ETH' ].
     (usesCrypto and: [ (portfolio hasPricesOn: transfer transactionDate) not ]) ifTrue: [
