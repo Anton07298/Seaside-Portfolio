@@ -41,14 +41,6 @@ PortfolioTransfer >> from: sender to: receiver amountInZar: anAmountInZar transa
     transferDate := aDate
 ]
 
-{ #category : 'instance creation' }
-PortfolioTransfer >> from: sender to: receiver amountInZar: anAmountInZar transferDate: aDate [
-    fromAccount := sender.
-    toAccount := receiver.
-    amountInZar := anAmountInZar.
-    transferDate := aDate
-]
-
 { #category : 'accessing' }
 PortfolioTransfer >> fromAccount [
     ^ fromAccount
