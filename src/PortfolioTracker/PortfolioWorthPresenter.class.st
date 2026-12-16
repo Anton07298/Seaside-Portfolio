@@ -62,7 +62,7 @@ PortfolioWorthPresenter >> addTransferFromForm [
         from: fromAccountPicker selectedItem
         to: toAccountPicker selectedItem
         amountInZar: amountInZar
-        transferDate transferDate.
+        transferDate: transferDate.
     self saveTransferFromForm: transfer
 ]
 
