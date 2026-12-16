@@ -34,7 +34,7 @@ PortfolioTransfer >> descriptionForAccount: accountCode [
 ]
 
 { #category : 'instance creation' }
-PortfolioTransfer >> from: sender to: receiver amountInZar: anAmountInZar transactionDate: aDate [
+PortfolioTransfer >> from: sender to: receiver amountInZar: anAmountInZar transferDate: aDate [
     fromAccount := sender.
     toAccount := receiver.
     amountInZar := anAmountInZar.
