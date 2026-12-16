@@ -6,8 +6,7 @@ Class {
 	#superclass : 'Object',
 	#instVars : [
 		'transfers',
-		'btcPrices',
-		'ethPrices'
+		'assets'
 	],
 	#category : 'PortfolioTracker',
 	#package : 'PortfolioTracker'
@@ -17,71 +16,67 @@ Class {
 Portfolio >> addTransfer: aTransfer [
     | transferDate missingCryptoPrice |
     aTransfer amountInZar <= 0 ifTrue: [ ^ false ].
-    aTransfer isDirectCryptoToBank ifTrue: [ ^ false ].
+    ((assets includesKey: aTransfer fromAccount)
+        and: [ aTransfer toAccount = 'STDB' ]) ifTrue: [ ^ false ].
 
-    transferDate := aTransfer transferDate .
-    missingCryptoPrice := { 'BTC' -> btcPrices. 'ETH' -> ethPrices }
-        anySatisfy: [ :asset |
-            (aTransfer involvesAccount: asset key) and: [
-                (asset value includesKey: transferDate) not ] ].
-
-    			missingCryptoPrice ifTrue: [ ^ false ].
+    transferDate := aTransfer transferDate.
+    missingCryptoPrice := assets values anySatisfy: [ :asset |
+        (aTransfer involvesAccount: asset assetCode) and: [
+            (asset hasPriceOn: transferDate) not ] ].
+    missingCryptoPrice ifTrue: [ ^ false ].
 
     transfers add: aTransfer.
     ^ true
 ]
 
 { #category : 'private' }
-Portfolio >> cryptoBalanceFor: accountCode prices: prices upTo: cutoffDate [
-    | total |
+Portfolio >> cryptoBalanceFor: asset upTo: cutoffDate [
+    | accountCode total |
+    accountCode := asset assetCode.
     total := 0.
     (self transfersFor: accountCode upTo: cutoffDate) do: [ :transfer |
         | price |
-        price := prices at: transfer transferDate ifAbsent: [
-            self error: 'Missing ', accountCode, ' price for ',
-                transfer transferDate yyyymmdd ].
+        price := asset priceOn: transfer transferDate.
         total := total + ((transfer amountInZarForAccount: accountCode) / price asFloat) ].
     ^ total
 ]
 
 { #category : 'testing' }
 Portfolio >> hasPricesOn: aDate [
-    ^ (btcPrices includesKey: aDate) and: [ ethPrices includesKey: aDate ]
+    ^ assets values allSatisfy: [ :asset | asset hasPriceOn: aDate ]
 ]
 
 { #category : 'initialization' }
 Portfolio >> initialize [
-    | priceFile |
     super initialize.
     transfers := OrderedCollection new.
-
-    priceFile := 'C:/Users/buddy/OneDrive/Desktop/Vacation Work/Portfolio_Transactions_Tracker.csv' asFileReference.
-    self loadPricesFrom: priceFile
+    self loadAssetsFrom:
+        'C:/Users/buddy/OneDrive/Desktop/Vacation Work' asFileReference
 ]
 
 { #category : 'initialization' }
-Portfolio >> loadPricesFrom: file [
-    | rows headerColumns exchangeRateText randPerDollar |
-    rows := file contents lines.
+Portfolio >> loadAssetsFrom: folder [
+    | rates newAssets |
+    rates := self readDatedNumbersFrom: (folder / 'usdzar.csv').
+    newAssets := Dictionary new.
 
-    headerColumns := rows first splitOn: $;.
-    exchangeRateText := (headerColumns at: 11) copyWithout: $R.
-    randPerDollar := (exchangeRateText copyReplaceAll: ',' with: '.') asNumber.
+    #('BTC' 'ETH') do: [ :coinCode |
+        | asset usdPrices |
+        asset := PortfolioAssets new.
+        asset assetCode: coinCode.
+        usdPrices := self readDatedNumbersFrom:
+            (folder / ('{1}.csv' format: { coinCode asLowercase })).
 
-    btcPrices := Dictionary new.
-    ethPrices := Dictionary new.
+        usdPrices keysAndValuesDo: [ :day :usdPrice |
+            | rate |
+            rate := rates at: day ifAbsent: [
+                self error: ('Missing USD/ZAR rate for {1}'
+                    format: { day yyyymmdd }) ].
+            asset priceOn: day put: usdPrice * rate ].
 
-    (rows allButFirst: 2) do: [ :line |
-        | columns btcDate ethDate btcPriceInUsd ethPriceInUsd |
-        columns := line splitOn: $;.
-        btcDate := Date readFrom: columns first pattern: 'yyyy/mm/dd'.
-        ethDate := Date readFrom: (columns at: 6) pattern: 'yyyy/mm/dd'.
+        newAssets at: coinCode put: asset ].
 
-	     btcPriceInUsd := (((columns at: 2) copyWithout: $$) copyWithout: $,) asNumber.
-		  ethPriceInUsd := (((columns at: 7) copyWithout: $$) copyWithout: $,) asNumber.
-
-				btcPrices at: btcDate put: btcPriceInUsd * randPerDollar.
-				ethPrices at: ethDate put: ethPriceInUsd * randPerDollar. ]
+    assets := newAssets
 ]
 
 { #category : 'calculating' }
@@ -94,6 +89,19 @@ Portfolio >> lunoBalanceUpTo: valuationDate [
         total := total + (transfer amountInZarForAccount: 'LUNO') ].
 
     ^ total
+]
+
+{ #category : 'private' }
+Portfolio >> readDatedNumbersFrom: file [
+    | numbers |
+    numbers := Dictionary new.
+    file contents lines do: [ :line |
+        | columns day numberText |
+        columns := line splitOn: $;.
+        day := Date readFrom: columns first pattern: 'yyyy/mm/dd'.
+        numberText := (columns second copyWithout: $$) copyWithout: $,.
+        numbers at: day put: numberText asNumber ].
+    ^ numbers
 ]
 
 { #category : 'accessing' }
@@ -113,22 +121,24 @@ Portfolio >> transfersFor: accountCode upTo: cutoffDate [
 
 { #category : 'calculating' }
 Portfolio >> valuationOn: valuationDate [
-    | btcHeld ethHeld btcWorthInZar ethWorthInZar lunoBalance |
+    | btc eth btcHeld ethHeld btcWorthInZar ethWorthInZar lunoBalance |
     (self hasPricesOn: valuationDate) ifFalse: [
         self error: 'Your CSV has no prices for this date.' ].
 
-    btcHeld := self cryptoBalanceFor: 'BTC' prices: btcPrices upTo: valuationDate.
-    ethHeld := self cryptoBalanceFor: 'ETH' prices: ethPrices upTo: valuationDate.
-    btcWorthInZar := btcHeld * (btcPrices at: valuationDate).
-    ethWorthInZar := ethHeld * (ethPrices at: valuationDate).
+    btc := assets at: 'BTC'.
+    eth := assets at: 'ETH'.
+
+    btcHeld := self cryptoBalanceFor: btc upTo: valuationDate.
+    ethHeld := self cryptoBalanceFor: eth upTo: valuationDate.
+    btcWorthInZar := btcHeld * (btc priceOn: valuationDate).
+    ethWorthInZar := ethHeld * (eth priceOn: valuationDate).
     lunoBalance := self lunoBalanceUpTo: valuationDate.
 
     ^ Dictionary newFrom: {
-
-		#btcWorthInZar -> btcWorthInZar.
-		#ethWorthInZar -> ethWorthInZar.
         #btcHeld -> btcHeld.
         #ethHeld -> ethHeld.
+        #btcWorthInZar -> btcWorthInZar.
+        #ethWorthInZar -> ethWorthInZar.
         #lunoBalance -> lunoBalance.
-		  #totalWorth -> (btcWorthInZar + ethWorthInZar + lunoBalance).}
+        #totalWorth -> (btcWorthInZar + ethWorthInZar + lunoBalance) }
 ]

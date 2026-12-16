@@ -51,13 +51,6 @@ PortfolioTransfer >> involvesAccount: accountCode [
     ^ (fromAccount = accountCode) or: [ toAccount = accountCode ]
 ]
 
-{ #category : 'testing' }
-PortfolioTransfer >> isDirectCryptoToBank [
-    | senderIsCrypto |
-    senderIsCrypto := #('BTC' 'ETH') includes: fromAccount.
-    ^ senderIsCrypto and: [ toAccount = 'STDB' ]
-]
-
 { #category : 'accessing' }
 PortfolioTransfer >> toAccount [
     ^ toAccount
