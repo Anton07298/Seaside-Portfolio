@@ -15,31 +15,11 @@ Class {
 		'amountInput',
 		'addTransferButton',
 		'transferTable',
-		'accountPicker',
-		'accountTransferTable'
+		'accountsPresenter'
 	],
 	#category : 'PortfolioTracker',
 	#package : 'PortfolioTracker'
 }
-
-{ #category : 'private' }
-PortfolioWorthPresenter >> accountAmountColorFor: transfer [
-    | amount |
-    amount := transfer amountInZarForAccount: accountPicker selectedItem.
-    amount > 0 ifTrue: [ ^ Color green ].
-    amount < 0 ifTrue: [ ^ Color red lighter ].
-    ^ nil
-]
-
-{ #category : 'private' }
-PortfolioWorthPresenter >> accountAmountTextFor: transfer [
-    | amount text |
-    amount := transfer amountInZarForAccount: accountPicker selectedItem.
-    text := amount abs printShowingDecimalPlaces: 2.
-    amount > 0 ifTrue: [ ^ '+R', text ].
-    amount < 0 ifTrue: [ ^ '-R', text ].
-    ^ 'R', text
-]
 
 { #category : 'actions' }
 PortfolioWorthPresenter >> addTransferFromForm [
@@ -97,40 +77,24 @@ totalWorth := valuation at: #totalWorth.
 { #category : 'initialization' }
 PortfolioWorthPresenter >> connectPresenters [
     calculateButton action: [ self calculateWorth ].
-    addTransferButton action: [ self addTransferFromForm ].
-    accountPicker whenSelectedItemChangedDo: [ self refreshAccountTransfers ]
+    addTransferButton action: [ self addTransferFromForm ]
 ]
 
 { #category : 'layout' }
 PortfolioWorthPresenter >> defaultLayout [
-    | tabs transfersPage accountsPage |
+    | tabs transfersPage |
     transfersPage := self instantiate: SpPresenter.
     transfersPage layout: self transfersAndWorthLayout.
 
-    accountsPage := self instantiate: SpPresenter.
-    accountsPage layout: (SpBoxLayout newTopToBottom
-        spacing: 8;
-        add: 'Account' expand: false;
-        add: accountPicker expand: false;
-        add: accountTransferTable;
-        yourself).
-
     tabs := self newNotebook.
-    tabs addPage: (SpNotebookPage title: 'Transfers & Worth' provider: [ transfersPage ]).
-    tabs addPage: (SpNotebookPage title: 'Accounts' provider: [ accountsPage ]).
+    tabs addPage: (SpNotebookPage
+        title: 'Transfers & Worth' provider: [ transfersPage ]).
+    tabs addPage: (SpNotebookPage
+        title: 'Accounts' provider: [ accountsPresenter ]).
 
     ^ SpBoxLayout newTopToBottom
         add: tabs;
         yourself
-]
-
-{ #category : 'initialization' }
-PortfolioWorthPresenter >> initializeAccountsView [
-    accountPicker := self newDropList.
-    accountPicker items: fromAccountPicker items.
-    accountPicker selectItem: 'STDB'.
-
-    accountTransferTable := self newAccountTransferTable
 ]
 
 { #category : 'initialization' }
@@ -145,13 +109,13 @@ PortfolioWorthPresenter >> initializePresenters [
     worthOutput beNotEditable.
 
     self initializeTransferForm.
-    self initializeAccountsView.
+    accountsPresenter := self instantiate: PortfolioAccountsPresenter
 ]
 
 { #category : 'initialization' }
 PortfolioWorthPresenter >> initializeTransferForm [
     | accounts |
-    accounts := #('STDB' 'LUNO' 'BTC' 'ETH').
+    accounts := Portfolio accountCodes.
 
     transferDateInput := self newTextInput.
     transferDateInput text: '2026-10-02'.
@@ -169,27 +133,6 @@ PortfolioWorthPresenter >> initializeTransferForm [
     addTransferButton label: 'Add transfer'.
 
     transferTable := self newTransferTable
-]
-
-{ #category : 'private' }
-PortfolioWorthPresenter >> newAccountTransferTable [
-    | table amountColumn |
-    table := self newTable.
-
-    table addColumn: (SpIndexTableColumn title: 'Number').
-    table addColumn: (SpStringTableColumn title: 'Date'
-        evaluated: [ :transfer | transfer transferDate yyyymmdd ]).
-    table addColumn: (SpStringTableColumn title: 'Description'
-        evaluated: [ :transfer |
-            transfer descriptionForAccount: accountPicker selectedItem ]).
-
-    amountColumn := SpStringTableColumn title: 'Amount'
-        evaluated: [ :transfer | self accountAmountTextFor: transfer ].
-    amountColumn displayColor: [ :transfer | self accountAmountColorFor: transfer ].
-    table addColumn: amountColumn.
-
-    table showColumnHeaders.
-    ^ table
 ]
 
 { #category : 'private' }
@@ -218,24 +161,15 @@ PortfolioWorthPresenter >> portfolio: aPortfolio [
     amountInput text: ''.
     addTransferButton enabled: portfolio notNil.
     calculateButton enabled: portfolio notNil.
-    self refreshTransferTables.
+    self refreshTransferTable.
+    accountsPresenter portfolio: aPortfolio.
     self calculateWorth
 ]
 
 { #category : 'updating' }
-PortfolioWorthPresenter >> refreshAccountTransfers [
-    | accountCode |
-    accountCode := accountPicker selectedItem.
-    (portfolio isNil or: [ accountCode isNil ]) ifTrue: [
-        ^ accountTransferTable items: #() ].
-
-    accountTransferTable items: (portfolio transfersFor: accountCode upTo: Date today)
-]
-
-{ #category : 'updating' }
-PortfolioWorthPresenter >> refreshTransferTables [
-    transferTable items: (portfolio ifNil: [ #() ] ifNotNil: [ portfolio transfers ]).
-    self refreshAccountTransfers
+PortfolioWorthPresenter >> refreshTransferTable [
+    transferTable items:
+        (portfolio ifNil: [ #() ] ifNotNil: [ portfolio transfers ])
 ]
 
 { #category : 'private' }
@@ -247,7 +181,8 @@ PortfolioWorthPresenter >> saveTransferFromForm: transfer [
             'Transfer rejected. Check the amount, accounts and CSV price for that date.' ].
 
     amountInput text: ''.
-    self refreshTransferTables.
+    self refreshTransferTable.
+    accountsPresenter refreshTransfers.
     self calculateWorth
 ]
 

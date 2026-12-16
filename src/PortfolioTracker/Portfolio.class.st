@@ -12,6 +12,11 @@ Class {
 	#package : 'PortfolioTracker'
 }
 
+{ #category : 'accessing' }
+Portfolio class >> accountCodes [
+    ^ #('STDB' 'LUNO' 'BTC' 'ETH')
+]
+
 { #category : 'adding' }
 Portfolio >> addTransfer: aTransfer [
     | transferDate missingCryptoPrice |
