@@ -13,11 +13,6 @@ Class {
 }
 
 { #category : 'accessing' }
-PortfolioAssets >> assetCode [
-    ^ assetCode
-]
-
-{ #category : 'accessing' }
 PortfolioAssets >> assetCode: aCode [
     assetCode := aCode
 ]

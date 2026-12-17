@@ -176,18 +176,22 @@ PortfolioWorthPresenter >> newTransferTable [
 { #category : 'accessing' }
 PortfolioWorthPresenter >> portfolio: aPortfolio [
     portfolio := aPortfolio.
-    amountInput text: ''.
     addTransferButton enabled: portfolio notNil.
     calculateButton enabled: portfolio notNil.
-    self refreshTransferTable.
-    accountsPresenter portfolio: aPortfolio.
-    self calculateWorth
+    self refreshPortfolio
 ]
 
 { #category : 'updating' }
-PortfolioWorthPresenter >> refreshTransferTable [
+PortfolioWorthPresenter >> refreshPortfolio [
+    amountInput text: ''.
+
     transferTable items:
-        (portfolio ifNil: [ #() ] ifNotNil: [ portfolio transfers ])
+        (portfolio
+            ifNil: [ #() ]
+            ifNotNil: [ portfolio transfers ]).
+
+    accountsPresenter portfolio: portfolio.
+    self calculateWorth
 ]
 
 { #category : 'private' }
@@ -198,10 +202,7 @@ PortfolioWorthPresenter >> saveTransferFromForm: transfer [
         ^ self application inform:
             'Transfer rejected. Check the amount, accounts and CSV price for that date.' ].
 
-    amountInput text: ''.
-    self refreshTransferTable.
-    accountsPresenter refreshTransfers.
-    self calculateWorth
+    self refreshPortfolio
 ]
 
 { #category : 'layout' }

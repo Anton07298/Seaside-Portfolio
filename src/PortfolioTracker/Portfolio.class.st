@@ -67,14 +67,9 @@ Portfolio >> initialize [
 
 { #category : 'calculating' }
 Portfolio >> lunoBalanceUpTo: valuationDate [
-    | lunoTransfers total |
-    lunoTransfers := self transfersFor: 'LUNO' upTo: valuationDate.
-    total := 0.
-
-    lunoTransfers do: [ :transfer |
-        total := total + (transfer amountInZarForAccount: 'LUNO') ].
-
-    ^ total
+    ^ (self transfersFor: 'LUNO' upTo: valuationDate)
+        sumNumbers: [ :transfer |
+            transfer amountInZarForAccount: 'LUNO' ]
 ]
 
 { #category : 'accessing' }
@@ -103,7 +98,6 @@ Portfolio >> valuationOn: valuationDate [
                 upTo: valuationDate) ].
 
     ^ PortfolioValuation
-        on: valuationDate
         assetResults: assetResults
         lunoBalance: (self lunoBalanceUpTo: valuationDate)
 ]

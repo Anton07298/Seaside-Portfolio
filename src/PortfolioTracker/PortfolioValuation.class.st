@@ -5,7 +5,6 @@ Class {
 	#name : 'PortfolioValuation',
 	#superclass : 'Object',
 	#instVars : [
-		'valuationDate',
 		'assetResults',
 		'lunoBalance'
 	],
@@ -14,10 +13,9 @@ Class {
 }
 
 { #category : 'instance creation' }
-PortfolioValuation class >> on: aDate assetResults: results lunoBalance: aBalance [
+PortfolioValuation class >> assetResults: results lunoBalance: aBalance [
     ^ self new
-        initializeOn: aDate
-        assetResults: results
+        initializeAssetResults: results
         lunoBalance: aBalance
 ]
 
@@ -28,8 +26,7 @@ PortfolioValuation >> assetResultsDo: aBlock [
 ]
 
 { #category : 'initialization' }
-PortfolioValuation >> initializeOn: aDate assetResults: results lunoBalance: aBalance [
-    valuationDate := aDate.
+PortfolioValuation >> initializeAssetResults: results lunoBalance: aBalance [
     assetResults := results.
     lunoBalance := aBalance
 ]
