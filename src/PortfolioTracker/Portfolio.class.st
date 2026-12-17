@@ -5,8 +5,7 @@ Class {
 	#name : 'Portfolio',
 	#superclass : 'Object',
 	#instVars : [
-		'transfers',
-		'assets'
+		'transfers'
 	],
 	#category : 'PortfolioTracker',
 	#package : 'PortfolioTracker'
@@ -24,29 +23,27 @@ Portfolio class >> assetCodes [
 
 { #category : 'adding' }
 Portfolio >> addTransfer: aTransfer [
-    | fromAccount toAccount accounts transferDate |
+    | fromAccount toAccount accounts transferAssetCodes assetsByCode transferDate |
 
     aTransfer hasValidDetails ifFalse: [ ^ false ].
 
     fromAccount := aTransfer fromAccount.
     toAccount := aTransfer toAccount.
     accounts := self class accountCodes.
-
     (accounts includes: fromAccount) ifFalse: [ ^ false ].
     (accounts includes: toAccount) ifFalse: [ ^ false ].
 
-    ((assets includesKey: fromAccount) and: [
-        toAccount = 'STDB' ])
-            ifTrue: [ ^ false ].
+    transferAssetCodes := self class assetCodes select: [ :assetCode |
+        aTransfer involvesAccount: assetCode ].
+    ((transferAssetCodes includes: fromAccount) and: [ toAccount = 'STDB' ])
+        ifTrue: [ ^ false ].
 
-    transferDate := aTransfer transferDate.
-
-    self class assetCodes do: [ :code |
-        (aTransfer involvesAccount: code) ifTrue: [
-            | asset |
-            asset := assets at: code ifAbsent: [ ^ false ].
-            (asset hasPriceOn: transferDate)
-                ifFalse: [ ^ false ] ] ].
+    transferAssetCodes ifNotEmpty: [
+        assetsByCode := self loadAssets.
+        transferDate := aTransfer transferDate.
+        (transferAssetCodes allSatisfy: [ :assetCode |
+            (assetsByCode at: assetCode) hasPriceOn: transferDate ])
+                ifFalse: [ ^ false ] ].
 
     transfers add: aTransfer.
     ^ true
@@ -54,12 +51,14 @@ Portfolio >> addTransfer: aTransfer [
 
 { #category : 'initialization' }
 Portfolio >> initialize [
-    | folder |
     super initialize.
-    transfers := OrderedCollection new.
-    folder := FileLocator imageDirectory.
-    assets := PortfolioPriceLoader
-        loadAssetsFrom: folder
+    transfers := OrderedCollection new
+]
+
+{ #category : 'loading' }
+Portfolio >> loadAssets [
+    ^ PortfolioPriceLoader
+        loadAssetsFrom: FileLocator imageDirectory
         assetCodes: self class assetCodes
 ]
 
@@ -68,6 +67,16 @@ Portfolio >> lunoBalanceUpTo: valuationDate [
     ^ (self transfersFor: 'LUNO' upTo: valuationDate)
         sumNumbers: [ :transfer |
             transfer amountInZarForAccount: 'LUNO' ]
+]
+
+{ #category : 'removing' }
+Portfolio >> removeLastTransfer [
+    transfers removeLast
+]
+
+{ #category : 'as yet unclassified' }
+Portfolio >> restoreTransfers: savedTransfers [
+    transfers := OrderedCollection withAll: savedTransfers
 ]
 
 { #category : 'accessing' }
@@ -84,9 +93,10 @@ Portfolio >> transfersFor: accountCode upTo: cutoffDate [
 
 { #category : 'calculating' }
 Portfolio >> valuationOn: valuationDate [
-    | assetResults |
-    assetResults := assets keys sorted collect: [ :assetCode |
-        (assets at: assetCode)
+    | assetsByCode assetResults |
+    assetsByCode := self loadAssets.
+    assetResults := assetsByCode keys sorted collect: [ :assetCode |
+        (assetsByCode at: assetCode)
             resultOn: valuationDate
             fromTransfers: (self transfersFor: assetCode upTo: valuationDate) ].
 

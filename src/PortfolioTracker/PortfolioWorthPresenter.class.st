@@ -196,9 +196,13 @@ PortfolioWorthPresenter >> refreshPortfolio [
 
 { #category : 'private' }
 PortfolioWorthPresenter >> saveTransferFromForm: transfer [
+    | accepted |
     portfolio ifNil: [ ^ self ].
 
-    (portfolio addTransfer: transfer) ifFalse: [
+    accepted := [ PortfolioUsers default addTransfer: transfer toPortfolio: portfolio ]
+        on: Error
+        do: [ :error | ^ self application inform: error messageText ].
+    accepted ifFalse: [
         ^ self application inform:
             'Transfer rejected. Check the amount, accounts and CSV price for that date.' ].
 
