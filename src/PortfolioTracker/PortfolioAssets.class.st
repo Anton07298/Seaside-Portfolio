@@ -44,3 +44,17 @@ PortfolioAssets >> priceOn: aDate [
 PortfolioAssets >> priceOn: aDate put: randPrice [
     pricesByDate at: aDate put: randPrice
 ]
+
+{ #category : 'calculating' }
+PortfolioAssets >> resultOn: aDate fromTransfers: accountTransfers [
+    | units |
+    units := self unitsFrom: accountTransfers.
+    ^ { assetCode. units. units * (self priceOn: aDate) }
+]
+
+{ #category : 'calculating' }
+PortfolioAssets >> unitsFrom: accountTransfers [
+    ^ accountTransfers sumNumbers: [ :each |
+        (each amountInZarForAccount: assetCode)
+            / (self priceOn: each transferDate) ]
+]

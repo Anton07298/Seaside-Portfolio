@@ -14,6 +14,15 @@ Class {
 	#package : 'PortfolioTracker'
 }
 
+{ #category : 'instance creation' }
+PortfolioTransfer class >> from: sender to: receiver amountInZar: anAmount transferDate: aDate [
+    ^ self new
+        initializeFrom: sender
+        to: receiver
+        amountInZar: anAmount
+        transferDate: aDate
+]
+
 { #category : 'accessing' }
 PortfolioTransfer >> amountInZar [
     ^ amountInZar
@@ -29,24 +38,39 @@ PortfolioTransfer >> amountInZarForAccount: accountCode [
 
 { #category : 'accessing' }
 PortfolioTransfer >> descriptionForAccount: accountCode [
-    accountCode = fromAccount ifTrue: [ ^ toAccount ].
-    ^ fromAccount
-]
-
-{ #category : 'instance creation' }
-PortfolioTransfer >> from: sender to: receiver amountInZar: anAmountInZar transferDate: aDate [
-   fromAccount ifNotNil: [
-    self error: 'Transfer already initialized.' ].
-
-	fromAccount := sender copy.
-	toAccount := receiver copy.
-	amountInZar := anAmountInZar.
-	transferDate := aDate
+    accountCode = fromAccount ifTrue: [ ^ self toAccount ].
+    accountCode = toAccount ifTrue: [ ^ self fromAccount ].
+    ^ ''
 ]
 
 { #category : 'accessing' }
 PortfolioTransfer >> fromAccount [
     ^ fromAccount copy
+]
+
+{ #category : 'testing' }
+PortfolioTransfer >> hasValidDetails [
+    (transferDate isKindOf: Date) ifFalse: [ ^ false ].
+
+    (fromAccount isString and: [ toAccount isString ])
+        ifFalse: [ ^ false ].
+
+    fromAccount = toAccount ifTrue: [ ^ false ].
+
+    ^ amountInZar isNumber and: [
+        amountInZar > 0 and: [
+            amountInZar isInfinite not ] ]
+]
+
+{ #category : 'initialization' }
+PortfolioTransfer >> initializeFrom: sender to: receiver amountInZar: anAmount transferDate: aDate [
+    fromAccount ifNotNil: [
+        self error: 'Transfer already initialized.' ].
+
+    fromAccount := sender copy.
+    toAccount := receiver copy.
+    amountInZar := anAmount.
+    transferDate := aDate
 ]
 
 { #category : 'testing' }

@@ -13,6 +13,14 @@ Class {
 	#package : 'PortfolioTracker'
 }
 
+{ #category : 'instance creation' }
+PortfolioValuation class >> on: aDate assetResults: results lunoBalance: aBalance [
+    ^ self new
+        initializeOn: aDate
+        assetResults: results
+        lunoBalance: aBalance
+]
+
 { #category : 'enumerating' }
 PortfolioValuation >> assetResultsDo: aBlock [
     assetResults do: [ :result |
@@ -40,9 +48,4 @@ PortfolioValuation >> totalWorth [
         total := total + result third ].
 
     ^ total
-]
-
-{ #category : 'accessing' }
-PortfolioValuation >> valuationDate [
-    ^ valuationDate
 ]

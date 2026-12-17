@@ -20,7 +20,7 @@ PortfolioUsersPresenter class >> openPortfolio [
     ^ self new open
 ]
 
-{ #category : 'adding' }
+{ #category : 'actions' }
 PortfolioUsersPresenter >> addUserFromForm [
     | newUser |
     newUser := [ users addNamed: usernameInput text ]

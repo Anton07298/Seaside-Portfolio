@@ -24,33 +24,29 @@ Portfolio class >> assetCodes [
 
 { #category : 'adding' }
 Portfolio >> addTransfer: aTransfer [
-    | transferDate missingCryptoPrice |
-    aTransfer amountInZar <= 0 ifTrue: [ ^ false ].
-    ((assets includesKey: aTransfer fromAccount)
-        and: [ aTransfer toAccount = 'STDB' ]) ifTrue: [ ^ false ].
+    | fromAccount toAccount accounts transferDate missingCryptoPrice |
+    aTransfer hasValidDetails ifFalse: [ ^ false ].
 
-	 aTransfer fromAccount = aTransfer toAccount ifTrue: [ ^ false ].
+    fromAccount := aTransfer fromAccount.
+    toAccount := aTransfer toAccount.
+    accounts := self class accountCodes.
+
+    (accounts includes: fromAccount) ifFalse: [ ^ false ].
+    (accounts includes: toAccount) ifFalse: [ ^ false ].
+
+    ((assets includesKey: fromAccount) and: [ toAccount = 'STDB' ])
+        ifTrue: [ ^ false ].
 
     transferDate := aTransfer transferDate.
-    missingCryptoPrice := assets values anySatisfy: [ :asset |
-        (aTransfer involvesAccount: asset assetCode) and: [
-            (asset hasPriceOn: transferDate) not ] ].
+    missingCryptoPrice := self class assetCodes anySatisfy: [ :assetCode |
+        (aTransfer involvesAccount: assetCode) and: [
+            | asset |
+            asset := assets at: assetCode ifAbsent: [ nil ].
+            asset isNil or: [ (asset hasPriceOn: transferDate) not ] ] ].
     missingCryptoPrice ifTrue: [ ^ false ].
 
     transfers add: aTransfer.
     ^ true
-]
-
-{ #category : 'private' }
-Portfolio >> cryptoBalanceFor: asset upTo: cutoffDate [
-    | accountCode total |
-    accountCode := asset assetCode.
-    total := 0.
-    (self transfersFor: accountCode upTo: cutoffDate) do: [ :transfer |
-        | price |
-        price := asset priceOn: transfer transferDate.
-        total := total + ((transfer amountInZarForAccount: accountCode) / price asFloat) ].
-    ^ total
 ]
 
 { #category : 'testing' }
@@ -63,7 +59,7 @@ Portfolio >> initialize [
     | folder |
     super initialize.
     transfers := OrderedCollection new.
-    folder := FileLocator workingDirectory / 'data'.
+    folder := FileLocator imageDirectory.
     assets := PortfolioPriceLoader
         loadAssetsFrom: folder
         assetCodes: self class assetCodes
@@ -88,31 +84,26 @@ Portfolio >> transfers [
 
 { #category : 'accessing' }
 Portfolio >> transfersFor: accountCode upTo: cutoffDate [
-    | accountTransfers |
-    accountTransfers := transfers select: [ :transfer |
-        transfer involvesAccount: accountCode ].
-
-    ^ accountTransfers select: [ :transfer |
-        transfer transferDate <= cutoffDate ]
+    ^ transfers select: [ :transfer |
+        (transfer involvesAccount: accountCode)
+            and: [ transfer transferDate <= cutoffDate ] ]
 ]
 
 { #category : 'calculating' }
 Portfolio >> valuationOn: valuationDate [
-    | assetResults valuation |
+    | assetResults |
+
     (self hasPricesOn: valuationDate) ifFalse: [
         self error: 'Your CSV has no prices for this date.' ].
 
     assetResults := assets keys sorted collect: [ :assetCode |
-        | asset unitsHeld worthInZar |
-        asset := assets at: assetCode.
-        unitsHeld := self cryptoBalanceFor: asset upTo: valuationDate.
-        worthInZar := unitsHeld * (asset priceOn: valuationDate).
-        { assetCode. unitsHeld. worthInZar } ].
+        (assets at: assetCode)
+            resultOn: valuationDate
+            fromTransfers: (self transfersFor: assetCode
+                upTo: valuationDate) ].
 
-    valuation := PortfolioValuation new.
-    valuation
-        initializeOn: valuationDate
+    ^ PortfolioValuation
+        on: valuationDate
         assetResults: assetResults
-        lunoBalance: (self lunoBalanceUpTo: valuationDate).
-    ^ valuation
+        lunoBalance: (self lunoBalanceUpTo: valuationDate)
 ]

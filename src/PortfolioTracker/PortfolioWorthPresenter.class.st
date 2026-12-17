@@ -23,26 +23,19 @@ Class {
 
 { #category : 'actions' }
 PortfolioWorthPresenter >> addTransferFromForm [
-    | transferDate amountInZar transfer amountText|
-    transferDate := [
-    Date readFrom: transferDateInput text pattern: 'yyyy-mm-dd' ]
-    on: DateError
-    do: [ nil ].
+    | transferDate amountText amountInZar transfer |
+    transferDate := self dateFromText: transferDateInput text.
+    transferDate ifNil: [
+        ^ self application inform: 'Enter a valid transfer date like 2026-10-02.' ].
 
-		transferDate ifNil: [
-    	^ self application inform: 'Enter a valid transfer date like 2026-10-02.' ].
+    amountText := amountInput text trimBoth.
+    (amountText matchesRegex: '[0-9]+(\.[0-9]{1,2})?')
+        ifFalse: [
+            ^ self application inform: 'Enter a rand amount like 500 or 500.50.' ].
 
-amountText := amountInput text trimBoth.
+    amountInZar := (amountText , 's2') asNumber asFraction.
 
-(amountText matchesRegex: '[0-9]+(\.[0-9]{1,2})?')
-    ifFalse: [
-        ^ self application inform:
-            'Enter a rand amount like 500 or 500.50.' ].
-
-amountInZar := (amountText , 's2') asNumber asFraction.
-
-    transfer := PortfolioTransfer new.
-    transfer
+    transfer := PortfolioTransfer
         from: fromAccountPicker selectedItem
         to: toAccountPicker selectedItem
         amountInZar: amountInZar
@@ -50,16 +43,14 @@ amountInZar := (amountText , 's2') asNumber asFraction.
     self saveTransferFromForm: transfer
 ]
 
-{ #category : 'initialization' }
+{ #category : 'calculating' }
 PortfolioWorthPresenter >> calculateWorth [
     | valuationDate valuation |
     portfolio ifNil: [ ^ worthOutput text: 'Add a user to start.' ].
 
-    valuationDate := [ Date readFrom: valuationDateInput text pattern: 'yyyy-mm-dd' ]
-        on: Error
-        do: [ nil ].
+    valuationDate := self dateFromText: valuationDateInput text.
     valuationDate ifNil: [
-        ^ worthOutput text: 'Enter a valuation date as YYYY-MM-DD.' ].
+        ^ worthOutput text: 'Enter a valid valuation date as YYYY-MM-DD.' ].
 
     valuation := [ portfolio valuationOn: valuationDate ]
         on: Error
@@ -90,6 +81,21 @@ PortfolioWorthPresenter >> calculateWorth [
 PortfolioWorthPresenter >> connectPresenters [
     calculateButton action: [ self calculateWorth ].
     addTransferButton action: [ self addTransferFromForm ]
+]
+
+{ #category : 'private' }
+PortfolioWorthPresenter >> dateFromText: input [
+    | text date |
+    text := input trimBoth.
+    (text matchesRegex: '[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        ifFalse: [ ^ nil ].
+
+    date := [ Date readFrom: text pattern: 'yyyy-mm-dd' ]
+        on: DateError
+        do: [ ^ nil ].
+
+    date yyyymmdd = text ifFalse: [ ^ nil ].
+    ^ date
 ]
 
 { #category : 'layout' }

@@ -12,6 +12,13 @@ Class {
 	#package : 'PortfolioTracker'
 }
 
+{ #category : 'instance creation' }
+PortfolioUser class >> named: aName portfolio: aPortfolio [
+    ^ self new
+        initializeNamed: aName
+        portfolio: aPortfolio
+]
+
 { #category : 'initialization' }
 PortfolioUser >> initializeNamed: aUsername portfolio: aPortfolio [
     username := aUsername.

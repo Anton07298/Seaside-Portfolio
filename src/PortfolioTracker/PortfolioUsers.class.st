@@ -22,22 +22,18 @@ PortfolioUsers class >> default [
 
 { #category : 'adding' }
 PortfolioUsers >> addNamed: aUsername [
-    ^ self addNamed: aUsername portfolio: nil
-]
+    | username user |
+    username := aUsername trimBoth.
+    username isEmpty ifTrue: [
+        self error: 'Enter a username.' ].
 
-{ #category : 'adding' }
-PortfolioUsers >> addNamed: aUsername portfolio: anExistingPortfolio [
-    | name userPortfolio user |
-    name := aUsername trimBoth.
-    name isEmpty ifTrue: [ self error: 'Enter a username.' ].
-    (userRegistry anySatisfy: [ :each | each username sameAs: name ])
-        ifTrue: [ self error: 'That username already exists.' ].
-    (userRegistry anySatisfy: [ :each | each portfolio == anExistingPortfolio ])
-        ifTrue: [ self error: 'That portfolio already belongs to a user.' ].
+    (userRegistry anySatisfy: [ :existingUser |
+        existingUser username sameAs: username ])
+            ifTrue: [ self error: 'That username already exists.' ].
 
-    userPortfolio := anExistingPortfolio ifNil: [ Portfolio new ].
-    user := PortfolioUser new.
-	 user initializeNamed: name portfolio: userPortfolio.
+    user := PortfolioUser
+        named: username
+        portfolio: Portfolio new.
     userRegistry add: user.
     ^ user
 ]
