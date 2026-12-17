@@ -24,7 +24,8 @@ Portfolio class >> assetCodes [
 
 { #category : 'adding' }
 Portfolio >> addTransfer: aTransfer [
-    | fromAccount toAccount accounts transferDate missingCryptoPrice |
+    | fromAccount toAccount accounts transferDate |
+
     aTransfer hasValidDetails ifFalse: [ ^ false ].
 
     fromAccount := aTransfer fromAccount.
@@ -34,16 +35,18 @@ Portfolio >> addTransfer: aTransfer [
     (accounts includes: fromAccount) ifFalse: [ ^ false ].
     (accounts includes: toAccount) ifFalse: [ ^ false ].
 
-    ((assets includesKey: fromAccount) and: [ toAccount = 'STDB' ])
-        ifTrue: [ ^ false ].
+    ((assets includesKey: fromAccount) and: [
+        toAccount = 'STDB' ])
+            ifTrue: [ ^ false ].
 
     transferDate := aTransfer transferDate.
-    missingCryptoPrice := self class assetCodes anySatisfy: [ :assetCode |
-        (aTransfer involvesAccount: assetCode) and: [
+
+    self class assetCodes do: [ :code |
+        (aTransfer involvesAccount: code) ifTrue: [
             | asset |
-            asset := assets at: assetCode ifAbsent: [ nil ].
-            asset isNil or: [ (asset hasPriceOn: transferDate) not ] ] ].
-    missingCryptoPrice ifTrue: [ ^ false ].
+            asset := assets at: code ifAbsent: [ ^ false ].
+            (asset hasPriceOn: transferDate)
+                ifFalse: [ ^ false ] ] ].
 
     transfers add: aTransfer.
     ^ true
