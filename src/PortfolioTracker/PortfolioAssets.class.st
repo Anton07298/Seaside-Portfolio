@@ -41,10 +41,12 @@ PortfolioAssets >> priceOn: aDate put: randPrice [
 ]
 
 { #category : 'calculating' }
-PortfolioAssets >> resultOn: aDate fromTransfers: accountTransfers [
-    | units |
-    units := self unitsFrom: accountTransfers.
-    ^ { assetCode. units. units * (self priceOn: aDate) }
+PortfolioAssets >> resultOn: valuationDate fromTransfers: accountTransfers [
+    | unitsHeld |
+    unitsHeld := self unitsFrom: accountTransfers.
+    unitsHeld isZero ifTrue: [ ^ { assetCode. 0. 0 } ].
+
+    ^ { assetCode. unitsHeld. unitsHeld * (self priceOn: valuationDate) }
 ]
 
 { #category : 'calculating' }

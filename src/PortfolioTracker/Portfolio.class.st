@@ -52,11 +52,6 @@ Portfolio >> addTransfer: aTransfer [
     ^ true
 ]
 
-{ #category : 'testing' }
-Portfolio >> hasPricesOn: aDate [
-    ^ assets values allSatisfy: [ :asset | asset hasPriceOn: aDate ]
-]
-
 { #category : 'initialization' }
 Portfolio >> initialize [
     | folder |
@@ -90,15 +85,10 @@ Portfolio >> transfersFor: accountCode upTo: cutoffDate [
 { #category : 'calculating' }
 Portfolio >> valuationOn: valuationDate [
     | assetResults |
-
-    (self hasPricesOn: valuationDate) ifFalse: [
-        self error: 'Your CSV has no prices for this date.' ].
-
     assetResults := assets keys sorted collect: [ :assetCode |
         (assets at: assetCode)
             resultOn: valuationDate
-            fromTransfers: (self transfersFor: assetCode
-                upTo: valuationDate) ].
+            fromTransfers: (self transfersFor: assetCode upTo: valuationDate) ].
 
     ^ PortfolioValuation
         assetResults: assetResults

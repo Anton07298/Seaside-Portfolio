@@ -22,11 +22,8 @@ PortfolioPriceLoader class >> loadAssetsFrom: folder assetCodes: assetCodes [
         usdPrices := self readDatedNumbersFrom: (folder / csvName).
 
         usdPrices keysAndValuesDo: [ :day :usdPrice |
-            | rate |
-            rate := rates at: day ifAbsent: [
-                self error: ('Missing USD/ZAR rate for {1}'
-                    format: { day yyyymmdd }) ].
-            asset priceOn: day put: usdPrice * rate ].
+            rates at: day ifPresent: [ :rate |
+                asset priceOn: day put: usdPrice * rate ] ].
 
         assets at: assetCode put: asset ].
 
@@ -37,6 +34,7 @@ PortfolioPriceLoader class >> loadAssetsFrom: folder assetCodes: assetCodes [
 PortfolioPriceLoader class >> readDatedNumbersFrom: file [
     | numbers |
     numbers := Dictionary new.
+    file exists ifFalse: [ ^ numbers ].
 
     file contents lines do: [ :line |
         | columns day numberText |
