@@ -23,16 +23,16 @@ Class {
 
 { #category : 'actions' }
 PortfolioWorthPresenter >> addTransferFromForm [
-    | transferDate amountText amountInZar transfer |
+    | transferDate amountText amountInZar transfer accepted |
+
+    portfolio ifNil: [ ^ self ].
     transferDate := self dateFromText: transferDateInput text.
     transferDate ifNil: [
         ^ self application inform: 'Enter a valid transfer date like 2026-10-02.' ].
 
     amountText := amountInput text trimBoth.
-    (amountText matchesRegex: '[0-9]+(\.[0-9]{1,2})?')
-        ifFalse: [
-            ^ self application inform: 'Enter a rand amount like 500 or 500.50.' ].
-
+    (amountText matchesRegex: '[0-9]+(\.[0-9]{1,2})?') ifFalse: [
+        ^ self application inform: 'Enter a rand amount like 500 or 500.50.' ].
     amountInZar := (amountText , 's2') asNumber asFraction.
 
     transfer := PortfolioTransfer
@@ -40,7 +40,15 @@ PortfolioWorthPresenter >> addTransferFromForm [
         to: toAccountPicker selectedItem
         amountInZar: amountInZar
         transferDate: transferDate.
-    self saveTransferFromForm: transfer
+
+    accepted := [ portfolio addTransfer: transfer ]
+        on: Error
+        do: [ :error | ^ self application inform: error messageText ].
+    accepted ifFalse: [
+        ^ self application inform:
+            'Transfer rejected. Check the amount, accounts and CSV price for that date.' ].
+
+    self refreshPortfolio
 ]
 
 { #category : 'calculating' }
@@ -192,21 +200,6 @@ PortfolioWorthPresenter >> refreshPortfolio [
 
     accountsPresenter portfolio: portfolio.
     self calculateWorth
-]
-
-{ #category : 'private' }
-PortfolioWorthPresenter >> saveTransferFromForm: transfer [
-    | accepted |
-    portfolio ifNil: [ ^ self ].
-
-    accepted := [ PortfolioUsers default addTransfer: transfer toPortfolio: portfolio ]
-        on: Error
-        do: [ :error | ^ self application inform: error messageText ].
-    accepted ifFalse: [
-        ^ self application inform:
-            'Transfer rejected. Check the amount, accounts and CSV price for that date.' ].
-
-    self refreshPortfolio
 ]
 
 { #category : 'layout' }

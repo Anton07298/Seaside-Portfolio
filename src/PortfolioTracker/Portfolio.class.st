@@ -69,16 +69,6 @@ Portfolio >> lunoBalanceUpTo: valuationDate [
             transfer amountInZarForAccount: 'LUNO' ]
 ]
 
-{ #category : 'removing' }
-Portfolio >> removeLastTransfer [
-    transfers removeLast
-]
-
-{ #category : 'as yet unclassified' }
-Portfolio >> restoreTransfers: savedTransfers [
-    transfers := OrderedCollection withAll: savedTransfers
-]
-
 { #category : 'accessing' }
 Portfolio >> transfers [
     ^ transfers copy

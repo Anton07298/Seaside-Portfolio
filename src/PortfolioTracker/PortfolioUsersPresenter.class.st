@@ -59,7 +59,7 @@ PortfolioUsersPresenter >> defaultLayout [
 
 { #category : 'initialization' }
 PortfolioUsersPresenter >> initializePresenters [
-    users := PortfolioUsers default.
+    users := PortfolioUsers new.
 
     usernameInput := self newTextInput.
     usernameInput placeholder: 'New username'.
@@ -69,7 +69,6 @@ PortfolioUsersPresenter >> initializePresenters [
     userPicker := self newDropList.
     userPicker display: [ :user | user username ].
     userPicker items: users allUsers.
-    userPicker items ifNotEmpty: [ userPicker selectIndex: 1 ].
 
     worthPresenter := self instantiate: PortfolioWorthPresenter
 ]
