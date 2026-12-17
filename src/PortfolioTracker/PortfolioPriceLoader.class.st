@@ -16,7 +16,7 @@ PortfolioPriceLoader class >> loadAssetsFrom: folder assetCodes: assetCodes [
 
     assetCodes do: [ :assetCode |
         | asset csvName usdPrices |
-        asset := PortfolioAssets new.
+        asset := PortfolioAsset new.
         asset assetCode: assetCode.
         csvName := '{1}.csv' format: { assetCode asLowercase }.
         usdPrices := self readDatedNumbersFrom: (folder / csvName).

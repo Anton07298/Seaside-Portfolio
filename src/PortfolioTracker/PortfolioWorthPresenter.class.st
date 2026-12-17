@@ -77,12 +77,17 @@ PortfolioWorthPresenter >> calculateWorth [
                 nextPutAll: ')';
                 cr ].
 
-        output
+            output
             nextPutAll: 'Luno balance: R';
             nextPutAll: (valuation lunoBalance printShowingDecimalPlaces: 2);
             cr;
             nextPutAll: 'Total worth: R';
-            nextPutAll: (valuation totalWorth printShowingDecimalPlaces: 2) ])
+            nextPutAll: (valuation totalWorth printShowingDecimalPlaces: 2).
+
+        valuation priceFallbacksDo: [ :assetCode :priceDate |
+            output cr.
+            output nextPutAll: ('No {1} price on {2}. Last known price from {3} was used instead.'
+                format: { assetCode. valuationDate yyyymmdd. priceDate yyyymmdd }) ] ])
 ]
 
 { #category : 'initialization' }

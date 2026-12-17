@@ -36,6 +36,13 @@ PortfolioValuation >> lunoBalance [
     ^ lunoBalance
 ]
 
+{ #category : 'enumerating' }
+PortfolioValuation >> priceFallbacksDo: aBlock [
+    assetResults do: [ :result |
+        (result at: 4 ifAbsent: [ nil ]) ifNotNil: [ :fallbackDate |
+            aBlock value: result first value: fallbackDate ] ]
+]
+
 { #category : 'calculating' }
 PortfolioValuation >> totalWorth [
     | total |
