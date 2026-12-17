@@ -23,7 +23,7 @@ Class {
 
 { #category : 'actions' }
 PortfolioWorthPresenter >> addTransferFromForm [
-    | transferDate amountInZar transfer amountStream|
+    | transferDate amountInZar transfer amountText|
     transferDate := [
     Date readFrom: transferDateInput text pattern: 'yyyy-mm-dd' ]
     on: DateError
@@ -32,10 +32,14 @@ PortfolioWorthPresenter >> addTransferFromForm [
 		transferDate ifNil: [
     	^ self application inform: 'Enter a valid transfer date like 2026-10-02.' ].
 
-    amountStream := amountInput text trimBoth readStream.
-	 amountInZar := Number readFrom: amountStream ifFail: [ nil ].
-	 (amountInZar isNil or: [ amountStream atEnd not ]) ifTrue: [
-    ^ self application inform: 'Enter a rand amount like 500 or 500.50.' ].
+amountText := amountInput text trimBoth.
+
+(amountText matchesRegex: '[0-9]+(\.[0-9]{1,2})?')
+    ifFalse: [
+        ^ self application inform:
+            'Enter a rand amount like 500 or 500.50.' ].
+
+amountInZar := (amountText , 's2') asNumber asFraction.
 
     transfer := PortfolioTransfer new.
     transfer

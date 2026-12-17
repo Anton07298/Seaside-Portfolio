@@ -35,15 +35,18 @@ PortfolioTransfer >> descriptionForAccount: accountCode [
 
 { #category : 'instance creation' }
 PortfolioTransfer >> from: sender to: receiver amountInZar: anAmountInZar transferDate: aDate [
-    fromAccount := sender.
-    toAccount := receiver.
-    amountInZar := anAmountInZar.
-    transferDate := aDate
+   fromAccount ifNotNil: [
+    self error: 'Transfer already initialized.' ].
+
+	fromAccount := sender copy.
+	toAccount := receiver copy.
+	amountInZar := anAmountInZar.
+	transferDate := aDate
 ]
 
 { #category : 'accessing' }
 PortfolioTransfer >> fromAccount [
-    ^ fromAccount
+    ^ fromAccount copy
 ]
 
 { #category : 'testing' }
@@ -53,7 +56,7 @@ PortfolioTransfer >> involvesAccount: accountCode [
 
 { #category : 'accessing' }
 PortfolioTransfer >> toAccount [
-    ^ toAccount
+    ^ toAccount copy
 ]
 
 { #category : 'accessing' }

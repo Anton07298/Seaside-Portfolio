@@ -63,7 +63,7 @@ Portfolio >> initialize [
     | folder |
     super initialize.
     transfers := OrderedCollection new.
-    folder := 'C:/Users/buddy/OneDrive/Desktop/Vacation Work' asFileReference.
+    folder := FileLocator workingDirectory / 'data'.
     assets := PortfolioPriceLoader
         loadAssetsFrom: folder
         assetCodes: self class assetCodes
