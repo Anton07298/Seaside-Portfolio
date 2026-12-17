@@ -14,7 +14,12 @@ Class {
 
 { #category : 'accessing' }
 Portfolio class >> accountCodes [
-    ^ #('STDB' 'LUNO' 'BTC' 'ETH')
+    ^ #('STDB' 'LUNO') , self assetCodes
+]
+
+{ #category : 'accessing' }
+Portfolio class >> assetCodes [
+    ^ #('BTC' 'ETH')
 ]
 
 { #category : 'adding' }
@@ -55,35 +60,13 @@ Portfolio >> hasPricesOn: aDate [
 
 { #category : 'initialization' }
 Portfolio >> initialize [
+    | folder |
     super initialize.
     transfers := OrderedCollection new.
-    self loadAssetsFrom:
-        'C:/Users/buddy/OneDrive/Desktop/Vacation Work' asFileReference
-]
-
-{ #category : 'initialization' }
-Portfolio >> loadAssetsFrom: folder [
-    | rates newAssets |
-    rates := self readDatedNumbersFrom: (folder / 'usdzar.csv').
-    newAssets := Dictionary new.
-
-    #('BTC' 'ETH') do: [ :assetCode |
-        | asset usdPrices |
-        asset := PortfolioAssets new.
-        asset assetCode: assetCode.
-        usdPrices := self readDatedNumbersFrom:
-            (folder / ('{1}.csv' format: { assetCode asLowercase })).
-
-        usdPrices keysAndValuesDo: [ :day :usdPrice |
-            | rate |
-            rate := rates at: day ifAbsent: [
-                self error: ('Missing USD/ZAR rate for {1}'
-                    format: { day yyyymmdd }) ].
-            asset priceOn: day put: usdPrice * rate ].
-
-        newAssets at: assetCode put: asset ].
-
-    assets := newAssets
+    folder := 'C:/Users/buddy/OneDrive/Desktop/Vacation Work' asFileReference.
+    assets := PortfolioPriceLoader
+        loadAssetsFrom: folder
+        assetCodes: self class assetCodes
 ]
 
 { #category : 'calculating' }
@@ -96,19 +79,6 @@ Portfolio >> lunoBalanceUpTo: valuationDate [
         total := total + (transfer amountInZarForAccount: 'LUNO') ].
 
     ^ total
-]
-
-{ #category : 'private' }
-Portfolio >> readDatedNumbersFrom: file [
-    | numbers |
-    numbers := Dictionary new.
-    file contents lines do: [ :line |
-        | columns day numberText |
-        columns := line splitOn: $;.
-        day := Date readFrom: columns first pattern: 'yyyy/mm/dd'.
-        numberText := (columns second copyWithout: $$) copyWithout: $,.
-        numbers at: day put: numberText asNumber ].
-    ^ numbers
 ]
 
 { #category : 'accessing' }
@@ -128,24 +98,22 @@ Portfolio >> transfersFor: accountCode upTo: cutoffDate [
 
 { #category : 'calculating' }
 Portfolio >> valuationOn: valuationDate [
-    | btc eth btcHeld ethHeld btcWorthInZar ethWorthInZar lunoBalance |
+    | assetResults valuation |
     (self hasPricesOn: valuationDate) ifFalse: [
         self error: 'Your CSV has no prices for this date.' ].
 
-    btc := assets at: 'BTC'.
-    eth := assets at: 'ETH'.
+    assetResults := OrderedCollection new.
+    assets keys asSortedCollection do: [ :assetCode |
+        | asset unitsHeld worthInZar |
+        asset := assets at: assetCode.
+        unitsHeld := self cryptoBalanceFor: asset upTo: valuationDate.
+        worthInZar := unitsHeld * (asset priceOn: valuationDate).
+        assetResults add: { assetCode. unitsHeld. worthInZar } ].
 
-    btcHeld := self cryptoBalanceFor: btc upTo: valuationDate.
-    ethHeld := self cryptoBalanceFor: eth upTo: valuationDate.
-    btcWorthInZar := btcHeld * (btc priceOn: valuationDate).
-    ethWorthInZar := ethHeld * (eth priceOn: valuationDate).
-    lunoBalance := self lunoBalanceUpTo: valuationDate.
-
-    ^ Dictionary newFrom: {
-        #btcHeld -> btcHeld.
-        #ethHeld -> ethHeld.
-        #btcWorthInZar -> btcWorthInZar.
-        #ethWorthInZar -> ethWorthInZar.
-        #lunoBalance -> lunoBalance.
-        #totalWorth -> (btcWorthInZar + ethWorthInZar + lunoBalance) }
+    valuation := PortfolioValuation new.
+    valuation
+        initializeOn: valuationDate
+        assetResults: assetResults
+        lunoBalance: (self lunoBalanceUpTo: valuationDate).
+    ^ valuation
 ]

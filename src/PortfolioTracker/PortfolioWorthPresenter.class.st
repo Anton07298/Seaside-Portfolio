@@ -48,30 +48,38 @@ PortfolioWorthPresenter >> addTransferFromForm [
 
 { #category : 'initialization' }
 PortfolioWorthPresenter >> calculateWorth [
-    | valuationDate btcHeld ethHeld btcWorthInZar ethWorthInZar lunoBalance totalWorth valuation|
+    | valuationDate valuation |
     portfolio ifNil: [ ^ worthOutput text: 'Add a user to start.' ].
 
     valuationDate := [ Date readFrom: valuationDateInput text pattern: 'yyyy-mm-dd' ]
         on: Error
         do: [ nil ].
-    valuationDate ifNil: [ ^ worthOutput text: 'Enter a valuation date as YYYY-MM-DD.' ].
-valuation := [ portfolio valuationOn: valuationDate ]
-    on: Error
-    do: [ :error | ^ worthOutput text: error messageText ].
+    valuationDate ifNil: [
+        ^ worthOutput text: 'Enter a valuation date as YYYY-MM-DD.' ].
 
-btcHeld := valuation at: #btcHeld.
-ethHeld := valuation at: #ethHeld.
-btcWorthInZar := valuation at: #btcWorthInZar.
-ethWorthInZar := valuation at: #ethWorthInZar.
-lunoBalance := valuation at: #lunoBalance.
-totalWorth := valuation at: #totalWorth.
-    worthOutput text:
-        'BTC worth: R', (btcWorthInZar printShowingDecimalPlaces: 2),
-        ' (', (btcHeld printShowingDecimalPlaces: 8), ' BTC)', String cr,
-        'ETH worth: R', (ethWorthInZar printShowingDecimalPlaces: 2),
-        ' (', (ethHeld printShowingDecimalPlaces: 8), ' ETH)', String cr,
-        'Luno balance: R', (lunoBalance printShowingDecimalPlaces: 2), String cr,
-        'Total worth: R', (totalWorth printShowingDecimalPlaces: 2)
+    valuation := [ portfolio valuationOn: valuationDate ]
+        on: Error
+        do: [ :error | ^ worthOutput text: error messageText ].
+
+    worthOutput text: (String streamContents: [ :output |
+        valuation assetResultsDo: [ :assetCode :unitsHeld :worthInZar |
+            output
+                nextPutAll: assetCode;
+                nextPutAll: ' worth: R';
+                nextPutAll: (worthInZar printShowingDecimalPlaces: 2);
+                nextPutAll: ' (';
+                nextPutAll: (unitsHeld printShowingDecimalPlaces: 8);
+                space;
+                nextPutAll: assetCode;
+                nextPutAll: ')';
+                cr ].
+
+        output
+            nextPutAll: 'Luno balance: R';
+            nextPutAll: (valuation lunoBalance printShowingDecimalPlaces: 2);
+            cr;
+            nextPutAll: 'Total worth: R';
+            nextPutAll: (valuation totalWorth printShowingDecimalPlaces: 2) ])
 ]
 
 { #category : 'initialization' }
