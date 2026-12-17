@@ -102,13 +102,12 @@ Portfolio >> valuationOn: valuationDate [
     (self hasPricesOn: valuationDate) ifFalse: [
         self error: 'Your CSV has no prices for this date.' ].
 
-    assetResults := OrderedCollection new.
-    assets keys asSortedCollection do: [ :assetCode |
+    assetResults := assets keys sorted collect: [ :assetCode |
         | asset unitsHeld worthInZar |
         asset := assets at: assetCode.
         unitsHeld := self cryptoBalanceFor: asset upTo: valuationDate.
         worthInZar := unitsHeld * (asset priceOn: valuationDate).
-        assetResults add: { assetCode. unitsHeld. worthInZar } ].
+        { assetCode. unitsHeld. worthInZar } ].
 
     valuation := PortfolioValuation new.
     valuation
