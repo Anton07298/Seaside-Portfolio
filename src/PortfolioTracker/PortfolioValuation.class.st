@@ -22,13 +22,21 @@ PortfolioValuation class >> assetResults: results lunoBalance: aBalance [
 { #category : 'enumerating' }
 PortfolioValuation >> assetResultsDo: aBlock [
     assetResults do: [ :result |
-        aBlock value: result first value: result second value: result third ]
+        aBlock
+            value: result first copy
+            value: result second
+            value: result third ]
 ]
 
 { #category : 'initialization' }
 PortfolioValuation >> initializeAssetResults: results lunoBalance: aBalance [
-    assetResults := results.
-    lunoBalance := aBalance
+    assetResults ifNotNil: [
+        self error: 'Valuation already initialized.' ].
+
+    assetResults := results collect: [ :result |
+        result collect: [ :value | value copy ] ].
+
+    lunoBalance := aBalance copy
 ]
 
 { #category : 'accessing' }
@@ -39,17 +47,14 @@ PortfolioValuation >> lunoBalance [
 { #category : 'enumerating' }
 PortfolioValuation >> priceFallbacksDo: aBlock [
     assetResults do: [ :result |
-        (result at: 4 ifAbsent: [ nil ]) ifNotNil: [ :fallbackDate |
-            aBlock value: result first value: fallbackDate ] ]
+        result fourth ifNotNil: [ :fallbackDate |
+            aBlock
+                value: result first copy
+                value: fallbackDate copy ] ]
 ]
 
 { #category : 'calculating' }
 PortfolioValuation >> totalWorth [
-    | total |
-    total := lunoBalance.
-
-    assetResults do: [ :result |
-        total := total + result third ].
-
-    ^ total
+    ^ lunoBalance + (assetResults sumNumbers: [ :result |
+        result third ])
 ]

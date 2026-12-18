@@ -8,40 +8,102 @@ Class {
 	#package : 'PortfolioTracker'
 }
 
+{ #category : 'private' }
+PortfolioPriceLoader class >> loadAsset: assetCode from: folder exchangeRates: exchangeRates [
+    | asset fileName usdPrices |
+
+    asset := PortfolioAsset code: assetCode.
+    fileName := '{1}.csv' format: { assetCode asLowercase }.
+    usdPrices := self readDatedNumbersFrom: (folder / fileName).
+
+    usdPrices keysAndValuesDo: [ :date :usdPrice |
+        exchangeRates at: date ifPresent: [ :rate |
+            asset priceOn: date put: usdPrice * rate ] ].
+
+    ^ asset
+]
+
+{ #category : 'loading' }
+PortfolioPriceLoader class >> loadAssetsFor: assetCodes [
+    ^ self
+        loadAssetsFrom: FileLocator imageDirectory
+        assetCodes: assetCodes
+]
+
 { #category : 'loading' }
 PortfolioPriceLoader class >> loadAssetsFrom: folder assetCodes: assetCodes [
-    | rates assets |
-    rates := self readDatedNumbersFrom: (folder / 'usdzar.csv').
-    assets := Dictionary new.
+    | exchangeRates assetsByCode |
+
+    exchangeRates := self readDatedNumbersFrom: (folder / 'usdzar.csv').
+    assetsByCode := Dictionary new.
 
     assetCodes do: [ :assetCode |
-        | asset csvName usdPrices |
-        asset := PortfolioAsset new.
-        asset assetCode: assetCode.
-        csvName := '{1}.csv' format: { assetCode asLowercase }.
-        usdPrices := self readDatedNumbersFrom: (folder / csvName).
+        | asset |
+        asset := self
+            loadAsset: assetCode
+            from: folder
+            exchangeRates: exchangeRates.
 
-        usdPrices keysAndValuesDo: [ :day :usdPrice |
-            rates at: day ifPresent: [ :rate |
-                asset priceOn: day put: usdPrice * rate ] ].
+        assetsByCode at: assetCode put: asset ].
 
-        assets at: assetCode put: asset ].
+    ^ assetsByCode
+]
 
-    ^ assets
+{ #category : 'private' }
+PortfolioPriceLoader class >> numberFromText: aString [
+    | text groups parts |
+
+    text := aString trimBoth.
+    (text beginsWith: '$') ifTrue: [
+        text := text allButFirst trimBoth ].
+
+    parts := text splitOn: '.'.
+    (parts size between: 1 and: 2) ifFalse: [
+        self error: 'Invalid number' ].
+
+    groups := parts first splitOn: ','.
+    self validateThousandsGrouping: groups.
+
+    parts at: 1 put: (groups joinUsing: '').
+    parts do: [ :part |
+        (part isNotEmpty and: [ part allSatisfy: #isDigit ]) ifFalse: [
+            self error: 'Invalid number' ] ].
+
+    ^ ((parts joinUsing: '.') , 's') asNumber asFraction
 ]
 
 { #category : 'private' }
 PortfolioPriceLoader class >> readDatedNumbersFrom: file [
-    | numbers |
-    numbers := Dictionary new.
-    file exists ifFalse: [ ^ numbers ].
+    | numbersByDate |
 
-    file contents lines do: [ :line |
-        | columns day numberText |
-        columns := line splitOn: $;.
-        day := Date readFrom: columns first pattern: 'yyyy/mm/dd'.
-        numberText := (columns second copyWithout: $$) copyWithout: $,.
-        numbers at: day put: numberText asNumber ].
+    numbersByDate := Dictionary new.
 
-    ^ numbers
+    file contents lines withIndexDo: [ :line :lineNumber |
+        line trimBoth ifNotEmpty: [ :text |
+            | columns date number |
+
+            columns := (text splitOn: $;) collect: #trimBoth.
+
+            (columns size ~= 2 or: [ columns includes: '' ]) ifTrue: [
+                self error: ('Expected a date and a number in {1} on line {2}.'
+                    format: { file basename. lineNumber }) ].
+
+            date := Date readFrom: columns first pattern: 'yyyy/mm/dd'.
+            number := self numberFromText: columns second.
+
+            numbersByDate at: date put: number ] ].
+
+    ^ numbersByDate
+]
+
+{ #category : 'private' }
+PortfolioPriceLoader class >> validateThousandsGrouping: groups [
+    groups size <= 1 ifTrue: [ ^ self ].
+
+    (groups first size between: 1 and: 3) ifFalse: [
+        self error: 'Invalid thousands separator' ].
+
+    groups allButFirst do: [ :group |
+        group size = 3 ifFalse: [
+            self error: 'Invalid thousands separator' ] ]
 ]

@@ -149,9 +149,7 @@ PortfolioWebApp >> initialize [
 
     usersComponent := PortfolioWebUsers new.
 
-    homePage := PortfolioWebHome new.
-    homePage usersComponent: usersComponent.
-
+    homePage := PortfolioWebHome usersComponent: usersComponent.
     worthPage := PortfolioWebWorth new.
     accountsPage := PortfolioWebAccounts new.
 
@@ -200,13 +198,11 @@ PortfolioWebApp >> renderHeaderOn: html [
 
 { #category : 'rendering' }
 PortfolioWebApp >> renderNavigationItem: aLabel for: aPage on: html [
-    aPage ifNil: [ ^ html text: aLabel ].
-
     aPage == activePage ifTrue: [
         ^ html strong: aLabel ].
 
     html anchor
-        callback: [ activePage := aPage ];
+        callback: [ self showPage: aPage ];
         with: aLabel
 ]
 
@@ -239,6 +235,16 @@ PortfolioWebApp >> responsiveStyle [
     }
 }
 '
+]
+
+{ #category : 'actions' }
+PortfolioWebApp >> showPage: aPage [
+    activePage == aPage ifTrue: [ ^ self ].
+
+    activePage := aPage.
+
+    activePage == worthPage ifTrue: [
+        worthPage refreshPrices ]
 ]
 
 { #category : 'hooks' }

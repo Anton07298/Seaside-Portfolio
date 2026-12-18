@@ -15,24 +15,29 @@ Class {
 }
 
 { #category : 'instance creation' }
-PortfolioTransfer class >> from: sender to: receiver amountInZar: anAmount transferDate: aDate [
+PortfolioTransfer class >> from: sourceAccount to: destinationAccount amountInZar: anAmount transferDate: aDate [
     ^ self new
-        initializeFrom: sender
-        to: receiver
+        initializeFrom: sourceAccount
+        to: destinationAccount
         amountInZar: anAmount
         transferDate: aDate
 ]
 
 { #category : 'accessing' }
 PortfolioTransfer >> amountInZar [
-    ^ amountInZar
+    ^ amountInZar copy
 ]
 
 { #category : 'calculating' }
 PortfolioTransfer >> amountInZarForAccount: accountCode [
     fromAccount = toAccount ifTrue: [ ^ 0 ].
-    fromAccount = accountCode ifTrue: [ ^ amountInZar negated ].
-    toAccount = accountCode ifTrue: [ ^ amountInZar ].
+
+    fromAccount = accountCode ifTrue: [
+        ^ self amountInZar negated ].
+
+    toAccount = accountCode ifTrue: [
+        ^ self amountInZar ].
+
     ^ 0
 ]
 
@@ -40,7 +45,7 @@ PortfolioTransfer >> amountInZarForAccount: accountCode [
 PortfolioTransfer >> descriptionForAccount: accountCode [
     accountCode = fromAccount ifTrue: [ ^ self toAccount ].
     accountCode = toAccount ifTrue: [ ^ self fromAccount ].
-    ^ ''
+    ^ nil
 ]
 
 { #category : 'accessing' }
@@ -48,29 +53,34 @@ PortfolioTransfer >> fromAccount [
     ^ fromAccount copy
 ]
 
+{ #category : 'private' }
+PortfolioTransfer >> hasValidAmount [
+    amountInZar isNumber ifFalse: [ ^ false ].
+    amountInZar isInfinite ifTrue: [ ^ false ].
+    amountInZar > 0 ifFalse: [ ^ false ].
+
+    ^ (amountInZar asFraction * 100) isInteger
+]
+
 { #category : 'testing' }
 PortfolioTransfer >> hasValidDetails [
     (transferDate isKindOf: Date) ifFalse: [ ^ false ].
-
-    (fromAccount isString and: [ toAccount isString ])
-        ifFalse: [ ^ false ].
-
+    fromAccount isString ifFalse: [ ^ false ].
+    toAccount isString ifFalse: [ ^ false ].
     fromAccount = toAccount ifTrue: [ ^ false ].
 
-    ^ amountInZar isNumber and: [
-        amountInZar > 0 and: [
-            amountInZar isInfinite not ] ]
+    ^ self hasValidAmount
 ]
 
 { #category : 'initialization' }
-PortfolioTransfer >> initializeFrom: sender to: receiver amountInZar: anAmount transferDate: aDate [
+PortfolioTransfer >> initializeFrom: sourceAccount to: destinationAccount amountInZar: anAmount transferDate: aDate [
     fromAccount ifNotNil: [
         self error: 'Transfer already initialized.' ].
 
-    fromAccount := sender copy.
-    toAccount := receiver copy.
-    amountInZar := anAmount.
-    transferDate := aDate
+    fromAccount := sourceAccount copy.
+    toAccount := destinationAccount copy.
+    amountInZar := anAmount copy.
+    transferDate := aDate copy
 ]
 
 { #category : 'testing' }
@@ -85,5 +95,5 @@ PortfolioTransfer >> toAccount [
 
 { #category : 'accessing' }
 PortfolioTransfer >> transferDate [
-    ^ transferDate
+    ^ transferDate copy
 ]

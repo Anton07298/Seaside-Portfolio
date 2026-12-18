@@ -13,26 +13,21 @@ Class {
 }
 
 { #category : 'private' }
-PortfolioWebAccounts >> accountAmountClassFor: aTransfer [
-    | amount |
-
-    amount := aTransfer amountInZarForAccount: selectedAccountCode.
-
-    amount > 0 ifTrue: [ ^ 'amount-incoming' ].
-    amount < 0 ifTrue: [ ^ 'amount-outgoing' ].
+PortfolioWebAccounts >> amountClassFor: anAmount [
+    anAmount > 0 ifTrue: [ ^ 'amount-incoming' ].
+    anAmount < 0 ifTrue: [ ^ 'amount-outgoing' ].
 
     ^ 'amount-neutral'
 ]
 
 { #category : 'private' }
-PortfolioWebAccounts >> accountAmountTextFor: aTransfer [
-    | amount text |
+PortfolioWebAccounts >> amountTextFor: anAmount [
+    | text |
 
-    amount := aTransfer amountInZarForAccount: selectedAccountCode.
-    text := amount abs printShowingDecimalPlaces: 2.
+    text := anAmount abs printShowingDecimalPlaces: 2.
 
-    amount > 0 ifTrue: [ ^ '+R', text ].
-    amount < 0 ifTrue: [ ^ '-R', text ].
+    anAmount > 0 ifTrue: [ ^ '+R', text ].
+    anAmount < 0 ifTrue: [ ^ '-R', text ].
 
     ^ 'R', text
 ]
@@ -70,6 +65,9 @@ PortfolioWebAccounts >> renderAccountPickerOn: html [
 
 { #category : 'rendering' }
 PortfolioWebAccounts >> renderAccountRow: aTransfer index: anIndex on: html [
+    | amount |
+
+    amount := aTransfer amountInZarForAccount: selectedAccountCode.
 
     html tableRow: [
         html tableData: anIndex asString.
@@ -77,8 +75,8 @@ PortfolioWebAccounts >> renderAccountRow: aTransfer index: anIndex on: html [
         html tableData: (aTransfer descriptionForAccount: selectedAccountCode).
 
         html tableData
-            class: (self accountAmountClassFor: aTransfer);
-            with: (self accountAmountTextFor: aTransfer) ]
+            class: (self amountClassFor: amount);
+            with: (self amountTextFor: amount) ]
 ]
 
 { #category : 'rendering' }
@@ -111,7 +109,7 @@ PortfolioWebAccounts >> renderContentOn: html [
     html heading level2; with: 'Portfolio Accounts'.
 
     portfolio ifNil: [
-        ^ html paragraph: 'Please add or select a user on the Home page.' ].
+        ^ html paragraph: 'Please select a user from the header or add one on the Home page.' ].
 
     html div
         class: 'accounts-layout';

@@ -15,9 +15,9 @@ Class {
 	#package : 'PortfolioTracker'
 }
 
-{ #category : 'adding' }
+{ #category : 'actions' }
 PortfolioWebTransferForm >> addTransferFromForm [
-    | transferDate amountInZar transfer |
+    | transferDate amountInZar transfer transferAdded |
 
     portfolio ifNil: [ ^ self inform: 'Please select a user.' ].
 
@@ -35,7 +35,13 @@ PortfolioWebTransferForm >> addTransferFromForm [
         amountInZar: amountInZar
         transferDate: transferDate.
 
-    (portfolio addTransfer: transfer) ifFalse: [
+    transferAdded := [ portfolio addTransfer: transfer ]
+        on: FileDoesNotExistException
+        do: [ :error |
+            ^ self inform: ('The required price file {1} could not be found.'
+                format: { error fileName asFileReference basename }) ].
+
+    transferAdded ifFalse: [
         ^ self inform: 'Check the accounts and price availability for that date.' ].
 
     amountInZarText := ''
@@ -87,10 +93,16 @@ PortfolioWebTransferForm >> portfolio: aPortfolio [
 
 { #category : 'rendering' }
 PortfolioWebTransferForm >> renderAccountPicker: aLabel selected: selectedAccount callback: aBlock on: html [
-    html label for: html nextId; with: aLabel.
+    | pickerId |
+
+    pickerId := html nextId.
+
+    html label
+        for: pickerId;
+        with: aLabel.
 
     html select
-        id: html lastId;
+        id: pickerId;
         list: Portfolio accountCodes;
         selected: selectedAccount;
         callback: aBlock
@@ -98,10 +110,16 @@ PortfolioWebTransferForm >> renderAccountPicker: aLabel selected: selectedAccoun
 
 { #category : 'rendering' }
 PortfolioWebTransferForm >> renderAmountInputOn: html [
-    html label for: html nextId; with: 'Amount (ZAR) '.
+    | inputId |
+
+    inputId := html nextId.
+
+    html label
+        for: inputId;
+        with: 'Amount (ZAR) '.
 
     html numberInput
-        id: html lastId;
+        id: inputId;
         min: '0.01';
         step: '0.01';
         value: amountInZarText;
@@ -144,10 +162,16 @@ PortfolioWebTransferForm >> renderTransferAccountsOn: html [
 
 { #category : 'rendering' }
 PortfolioWebTransferForm >> renderTransferDateInputOn: html [
-    html label for: html nextId; with: 'Transfer date '.
+    | inputId |
+
+    inputId := html nextId.
+
+    html label
+        for: inputId;
+        with: 'Transfer date '.
 
     html dateInput5
-        id: html lastId;
+        id: inputId;
         value: transferDateText;
         required;
         callback: [ :dateText | transferDateText := dateText ].

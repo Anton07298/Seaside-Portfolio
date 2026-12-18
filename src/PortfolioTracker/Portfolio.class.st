@@ -5,7 +5,8 @@ Class {
 	#name : 'Portfolio',
 	#superclass : 'Object',
 	#instVars : [
-		'transfers'
+		'transfers',
+		'assetsByCode'
 	],
 	#category : 'PortfolioTracker',
 	#package : 'PortfolioTracker'
@@ -33,19 +34,26 @@ Portfolio >> addTransfer: aTransfer [
 ]
 
 { #category : 'private' }
+Portfolio >> assetsByCode [
+    ^ assetsByCode ifNil: [
+        assetsByCode := PortfolioPriceLoader
+            loadAssetsFor: self class assetCodes ]
+]
+
+{ #category : 'private' }
 Portfolio >> hasRequiredPricesFor: aTransfer [
-    | transferAssetCodes assetsByCode transferDate |
+    | transferAssetCodes assets transferDate |
 
     transferAssetCodes := self class assetCodes select: [ :assetCode |
         aTransfer involvesAccount: assetCode ].
 
     transferAssetCodes ifEmpty: [ ^ true ].
 
-    assetsByCode := self loadAssets.
+    assets := self assetsByCode.
     transferDate := aTransfer transferDate.
 
     ^ transferAssetCodes allSatisfy: [ :assetCode |
-        (assetsByCode at: assetCode) hasPriceOn: transferDate ]
+        (assets at: assetCode) hasPriceOn: transferDate ]
 ]
 
 { #category : 'private' }
@@ -72,18 +80,16 @@ Portfolio >> initialize [
     transfers := OrderedCollection new
 ]
 
-{ #category : 'loading' }
-Portfolio >> loadAssets [
-    ^ PortfolioPriceLoader
-        loadAssetsFrom: FileLocator imageDirectory
-        assetCodes: self class assetCodes
-]
-
 { #category : 'calculating' }
 Portfolio >> lunoBalanceUpTo: cutoffDate [
     ^ (self transfersFor: 'LUNO' upTo: cutoffDate)
         sumNumbers: [ :transfer |
             transfer amountInZarForAccount: 'LUNO' ]
+]
+
+{ #category : 'updating' }
+Portfolio >> resetAssets [
+    assetsByCode := nil
 ]
 
 { #category : 'accessing' }
@@ -100,11 +106,13 @@ Portfolio >> transfersFor: accountCode upTo: cutoffDate [
 
 { #category : 'calculating' }
 Portfolio >> valuationOn: valuationDate [
-    | assetsByCode assetResults |
-    assetsByCode := self loadAssets.
-    assetResults := assetsByCode keys sorted collect: [ :assetCode |
-        (assetsByCode at: assetCode)
-            resultOn: valuationDate
+    | assets assetResults |
+
+    assets := self assetsByCode.
+
+    assetResults := assets keys sorted collect: [ :assetCode |
+        (assets at: assetCode)
+            valuationOn: valuationDate
             fromTransfers: (self transfersFor: assetCode upTo: valuationDate) ].
 
     ^ PortfolioValuation

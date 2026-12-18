@@ -40,12 +40,13 @@ PortfolioWebUsers >> renderAddUserFormOn: html [
         with: [
             html label
                 for: inputId;
-                with: 'New username'.
+                with: 'New username '.
 
             html textInput
                 id: inputId;
                 value: newUsername;
-                callback: [ :value | newUsername := value ].
+                required;
+                callback: [ :username | newUsername := username ].
 
             html submitButton
                 callback: [ self addUserFromForm ];
@@ -54,11 +55,6 @@ PortfolioWebUsers >> renderAddUserFormOn: html [
 
 { #category : 'rendering' }
 PortfolioWebUsers >> renderContentOn: html [
-    self renderUserPickerOn: html
-]
-
-{ #category : 'rendering' }
-PortfolioWebUsers >> renderUserPickerOn: html [
     | availableUsers pickerId |
 
     availableUsers := users allUsers.

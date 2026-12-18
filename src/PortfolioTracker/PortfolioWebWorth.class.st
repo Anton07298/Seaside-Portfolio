@@ -13,7 +13,7 @@ Class {
 	#package : 'PortfolioTracker'
 }
 
-{ #category : 'accessing' }
+{ #category : 'hooks' }
 PortfolioWebWorth >> children [
     ^ Array with: transferForm
 ]
@@ -32,12 +32,26 @@ PortfolioWebWorth >> portfolio: aPortfolio [
     transferForm portfolio: aPortfolio
 ]
 
+{ #category : 'actions' }
+PortfolioWebWorth >> refreshPrices [
+    portfolio ifNotNil: [ portfolio resetAssets ]
+]
+
+{ #category : 'rendering' }
+PortfolioWebWorth >> renderAssetResults: aValuation on: html [
+    aValuation assetResultsDo: [ :assetCode :unitsHeld :worthInZar |
+        html paragraph: ('{1} {2} worth R{3}' format: {
+            unitsHeld printShowingDecimalPlaces: 8.
+            assetCode.
+            worthInZar printShowingDecimalPlaces: 2 }) ]
+]
+
 { #category : 'rendering' }
 PortfolioWebWorth >> renderContentOn: html [
     html heading level2; with: 'Portfolio Worth'.
 
-    portfolio ifNil: [
-        ^ html paragraph: 'Please add or select a user on the Home page.' ].
+   portfolio ifNil: [
+    ^ html paragraph: 'Please select a user from the header or add one on the Home page.' ].
 
     html div
         class: 'worth-layout';
@@ -52,6 +66,14 @@ PortfolioWebWorth >> renderContentOn: html [
             html div
                 class: 'transfer-history';
                 with: [ self renderTransferHistoryOn: html ] ]
+]
+
+{ #category : 'rendering' }
+PortfolioWebWorth >> renderPriceFallbacks: aValuation on: html [
+    aValuation priceFallbacksDo: [ :assetCode :priceDate |
+        html paragraph: ('{1} valued using the price from {2}.' format: {
+            assetCode.
+            priceDate yyyymmdd }) ]
 ]
 
 { #category : 'rendering' }
@@ -119,31 +141,27 @@ PortfolioWebWorth >> renderValuationDateFormOn: html [
 PortfolioWebWorth >> renderWorthOn: html [
     | valuation |
 
-    valuation := self valuationForSelectedDate.
+    valuation := [ self valuationForSelectedDate ]
+        on: FileDoesNotExistException
+        do: [ :error |
+            ^ html paragraph: ('The required price file {1} could not be found.'
+                format: { error fileName asFileReference basename }) ].
+
     valuation ifNil: [
         ^ html paragraph: 'Please select a valid valuation date.' ].
 
     html heading
         level3;
-        with: ('Total worth R',
-            (valuation totalWorth printShowingDecimalPlaces: 2)).
+        with: ('Total worth R', (valuation totalWorth printShowingDecimalPlaces: 2)).
 
     html paragraph: ('LUNO balance R',
         (valuation lunoBalance printShowingDecimalPlaces: 2)).
 
-    valuation assetResultsDo: [ :assetCode :unitsHeld :worthInZar |
-        html paragraph: ('{1} {2} worth R{3}' format: {
-            unitsHeld printShowingDecimalPlaces: 8.
-            assetCode.
-            worthInZar printShowingDecimalPlaces: 2 }) ].
-
-    valuation priceFallbacksDo: [ :assetCode :priceDate |
-        html paragraph: ('{1} valued using the price from {2}.' format: {
-            assetCode.
-            priceDate yyyymmdd }) ]
+    self renderAssetResults: valuation on: html.
+    self renderPriceFallbacks: valuation on: html
 ]
 
-{ #category : 'actions' }
+{ #category : 'calculating' }
 PortfolioWebWorth >> valuationForSelectedDate [
     | valuationDate |
 
