@@ -51,48 +51,9 @@ PortfolioWorthPresenter >> addTransferFromForm [
     self refreshPortfolio
 ]
 
-{ #category : 'calculating' }
-PortfolioWorthPresenter >> calculateWorth [
-    | valuationDate valuation |
-    portfolio ifNil: [ ^ worthOutput text: 'Add a user to start.' ].
-
-    valuationDate := self dateFromText: valuationDateInput text.
-    valuationDate ifNil: [
-        ^ worthOutput text: 'Enter a valid valuation date as YYYY-MM-DD.' ].
-
-    valuation := [ portfolio valuationOn: valuationDate ]
-        on: Error
-        do: [ :error | ^ worthOutput text: error messageText ].
-
-    worthOutput text: (String streamContents: [ :output |
-        valuation assetResultsDo: [ :assetCode :unitsHeld :worthInZar |
-            output
-                nextPutAll: assetCode;
-                nextPutAll: ' worth: R';
-                nextPutAll: (worthInZar printShowingDecimalPlaces: 2);
-                nextPutAll: ' (';
-                nextPutAll: (unitsHeld printShowingDecimalPlaces: 8);
-                space;
-                nextPutAll: assetCode;
-                nextPutAll: ')';
-                cr ].
-
-            output
-            nextPutAll: 'Luno balance: R';
-            nextPutAll: (valuation lunoBalance printShowingDecimalPlaces: 2);
-            cr;
-            nextPutAll: 'Total worth: R';
-            nextPutAll: (valuation totalWorth printShowingDecimalPlaces: 2).
-
-        valuation priceFallbacksDo: [ :assetCode :priceDate |
-            output cr.
-            output nextPutAll: ('No {1} price on {2}. Last known price from {3} was used instead.'
-                format: { assetCode. valuationDate yyyymmdd. priceDate yyyymmdd }) ] ])
-]
-
 { #category : 'initialization' }
 PortfolioWorthPresenter >> connectPresenters [
-    calculateButton action: [ self calculateWorth ].
+    calculateButton action: [ self valuationForSelectedDate ].
     addTransferButton action: [ self addTransferFromForm ]
 ]
 
@@ -204,7 +165,7 @@ PortfolioWorthPresenter >> refreshPortfolio [
             ifNotNil: [ portfolio transfers ]).
 
     accountsPresenter portfolio: portfolio.
-    self calculateWorth
+    self valuationForSelectedDate
 ]
 
 { #category : 'layout' }
@@ -238,4 +199,43 @@ PortfolioWorthPresenter >> transfersAndWorthLayout [
         add: transferForm;
         add: worthPanel;
         yourself
+]
+
+{ #category : 'calculating' }
+PortfolioWorthPresenter >> valuationForSelectedDate [
+    | valuationDate valuation |
+    portfolio ifNil: [ ^ worthOutput text: 'Add a user to start.' ].
+
+    valuationDate := self dateFromText: valuationDateInput text.
+    valuationDate ifNil: [
+        ^ worthOutput text: 'Enter a valid valuation date as YYYY-MM-DD.' ].
+
+    valuation := [ portfolio valuationOn: valuationDate ]
+        on: Error
+        do: [ :error | ^ worthOutput text: error messageText ].
+
+    worthOutput text: (String streamContents: [ :output |
+        valuation assetResultsDo: [ :assetCode :unitsHeld :worthInZar |
+            output
+                nextPutAll: assetCode;
+                nextPutAll: ' worth: R';
+                nextPutAll: (worthInZar printShowingDecimalPlaces: 2);
+                nextPutAll: ' (';
+                nextPutAll: (unitsHeld printShowingDecimalPlaces: 8);
+                space;
+                nextPutAll: assetCode;
+                nextPutAll: ')';
+                cr ].
+
+            output
+            nextPutAll: 'Luno balance: R';
+            nextPutAll: (valuation lunoBalance printShowingDecimalPlaces: 2);
+            cr;
+            nextPutAll: 'Total worth: R';
+            nextPutAll: (valuation totalWorth printShowingDecimalPlaces: 2).
+
+        valuation priceFallbacksDo: [ :assetCode :priceDate |
+            output cr.
+            output nextPutAll: ('No {1} price on {2}. Last known price from {3} was used instead.'
+                format: { assetCode. valuationDate yyyymmdd. priceDate yyyymmdd }) ] ])
 ]

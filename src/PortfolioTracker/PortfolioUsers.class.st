@@ -5,35 +5,43 @@ Class {
 	#name : 'PortfolioUsers',
 	#superclass : 'Object',
 	#instVars : [
-		'userRegistry'
+		'users'
 	],
 	#category : 'PortfolioTracker',
 	#package : 'PortfolioTracker'
 }
 
-{ #category : 'accessing' }
+{ #category : 'adding' }
 PortfolioUsers >> addNamed: aUsername [
     | username user |
-    username := aUsername trimBoth.
-    username isEmpty ifTrue: [
-        self error: 'Enter a username.' ].
 
-    (userRegistry anySatisfy: [ :existingUser |
-        existingUser username sameAs: username ]) ifTrue: [
-            self error: 'That username already exists.' ].
+    username := aUsername trimBoth.
+    self validateUsername: username.
 
     user := PortfolioUser named: username portfolio: Portfolio new.
-    userRegistry add: user.
+    users add: user.
+
     ^ user
 ]
 
 { #category : 'accessing' }
 PortfolioUsers >> allUsers [
-    ^ userRegistry copy
+    ^ users copy
 ]
 
 { #category : 'initialization' }
 PortfolioUsers >> initialize [
     super initialize.
-    userRegistry := OrderedCollection new
+    users := OrderedCollection new
+]
+
+{ #category : 'private' }
+PortfolioUsers >> validateUsername: aUsername [
+
+    aUsername isEmpty ifTrue: [
+        self error: 'Enter a username.' ].
+
+    (users anySatisfy: [ :existingUser |
+        existingUser username sameAs: aUsername ]) ifTrue: [
+            self error: 'That username already exists.' ]
 ]

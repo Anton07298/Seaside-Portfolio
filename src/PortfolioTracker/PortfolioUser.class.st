@@ -13,9 +13,9 @@ Class {
 }
 
 { #category : 'instance creation' }
-PortfolioUser class >> named: aName portfolio: aPortfolio [
+PortfolioUser class >> named: aUsername portfolio: aPortfolio [
     ^ self new
-        initializeNamed: aName
+        initializeNamed: aUsername
         portfolio: aPortfolio
 ]
 

@@ -23,29 +23,46 @@ Portfolio class >> assetCodes [
 
 { #category : 'adding' }
 Portfolio >> addTransfer: aTransfer [
-    | fromAccount toAccount accounts transferAssetCodes assetsByCode transferDate |
 
     aTransfer hasValidDetails ifFalse: [ ^ false ].
+    (self hasValidAccountsFor: aTransfer) ifFalse: [ ^ false ].
+    (self hasRequiredPricesFor: aTransfer) ifFalse: [ ^ false ].
+
+    transfers add: aTransfer.
+    ^ true
+]
+
+{ #category : 'private' }
+Portfolio >> hasRequiredPricesFor: aTransfer [
+    | transferAssetCodes assetsByCode transferDate |
+
+    transferAssetCodes := self class assetCodes select: [ :assetCode |
+        aTransfer involvesAccount: assetCode ].
+
+    transferAssetCodes ifEmpty: [ ^ true ].
+
+    assetsByCode := self loadAssets.
+    transferDate := aTransfer transferDate.
+
+    ^ transferAssetCodes allSatisfy: [ :assetCode |
+        (assetsByCode at: assetCode) hasPriceOn: transferDate ]
+]
+
+{ #category : 'private' }
+Portfolio >> hasValidAccountsFor: aTransfer [
+    | fromAccount toAccount accounts |
 
     fromAccount := aTransfer fromAccount.
     toAccount := aTransfer toAccount.
     accounts := self class accountCodes.
+
     (accounts includes: fromAccount) ifFalse: [ ^ false ].
     (accounts includes: toAccount) ifFalse: [ ^ false ].
 
-    transferAssetCodes := self class assetCodes select: [ :assetCode |
-        aTransfer involvesAccount: assetCode ].
-    ((transferAssetCodes includes: fromAccount) and: [ toAccount = 'STDB' ])
+    ((self class assetCodes includes: fromAccount)
+        and: [ toAccount = 'STDB' ])
         ifTrue: [ ^ false ].
 
-    transferAssetCodes ifNotEmpty: [
-        assetsByCode := self loadAssets.
-        transferDate := aTransfer transferDate.
-        (transferAssetCodes allSatisfy: [ :assetCode |
-            (assetsByCode at: assetCode) hasPriceOn: transferDate ])
-                ifFalse: [ ^ false ] ].
-
-    transfers add: aTransfer.
     ^ true
 ]
 
@@ -63,8 +80,8 @@ Portfolio >> loadAssets [
 ]
 
 { #category : 'calculating' }
-Portfolio >> lunoBalanceUpTo: valuationDate [
-    ^ (self transfersFor: 'LUNO' upTo: valuationDate)
+Portfolio >> lunoBalanceUpTo: cutoffDate [
+    ^ (self transfersFor: 'LUNO' upTo: cutoffDate)
         sumNumbers: [ :transfer |
             transfer amountInZarForAccount: 'LUNO' ]
 ]
